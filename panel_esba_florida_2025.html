@@ -61,6 +61,13 @@ body{background:var(--bg);color:var(--text-1);font-family:'Montserrat',-apple-sy
 /* Navy real de marca (mismo --azul-dark que la banda hero), no gris neutro genérico —
    pase de consistencia con el resto del Sprint (Guga: "todo el panel, no una franja aislada"). */
 .sidebar{width:210px;background:linear-gradient(180deg,var(--azul-dark) 0%,#10112c 100%);box-shadow:inset -1px 0 0 rgba(255,255,255,.05);display:flex;flex-direction:column;flex-shrink:0;position:relative;z-index:50;}
+/* Menú hamburguesa y overlay — solo existen visualmente bajo el breakpoint de 900px
+   (ver @media más abajo), donde el sidebar pasa a ser un drawer off-canvas en vez de
+   una columna fija de 210px que hoy (sin este fix) se come más de la mitad de una
+   pantalla de celular. Nada de esto cambia el sidebar en escritorio. */
+.menu-toggle{display:none;background:transparent;border:none;cursor:pointer;padding:6px;color:var(--text-1);}
+.menu-toggle svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;}
+.sidebar-overlay{display:none;}
 .sb-brand{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,0.08);text-align:center;}
 .sb-logo-card{background:var(--surface);border-radius:10px;padding:10px 12px;display:inline-block;box-shadow:0 1px 3px rgba(0,0,0,0.35);}
 .sb-logo-card img{display:block;height:26px;width:auto;}
@@ -430,11 +437,35 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
   .scen-grid{grid-template-columns:1fr;}
   .mes-blocks-grid{grid-template-columns:1fr;}
   .mes-blocks-grid .mes-block{margin-bottom:20px;}
+
+  /* Sidebar → drawer off-canvas. Antes el sidebar no tenía ningún breakpoint propio:
+     quedaba fijo en 210px y se comía más de la mitad de una pantalla de celular (bug
+     real, confirmado con captura a 390px — "Resumen Ejecutivo" cortado en 2-3 líneas
+     en el topbar, contenido apretado en el resto). */
+  .layout{position:relative;}
+  .sidebar{position:fixed;top:0;left:0;bottom:0;transform:translateX(-100%);transition:transform .28s var(--ease-spring);width:230px;z-index:200;}
+  .sidebar.open{transform:translateX(0);box-shadow:4px 0 28px rgba(0,0,0,.25);}
+  .menu-toggle{display:inline-flex;align-items:center;justify-content:center;}
+  .sidebar-overlay{display:block;position:fixed;inset:0;background:rgba(10,10,20,.4);opacity:0;pointer-events:none;transition:opacity .22s;z-index:150;}
+  .sidebar-overlay.open{opacity:1;pointer-events:auto;}
+  .tp-title{font-size:var(--fs-3);}
 }
 @media(max-width:680px){
   .kpi-grid,.kpi-grid-4,.kpi-grid-3{grid-template-columns:repeat(2,1fr);}
   .gal-bar{padding:6px 16px;}
   .wrap{padding:0 16px 40px;}
+}
+@media(max-width:560px){
+  /* El topbar (hamburguesa + título + live-chip a la izquierda; fecha + Vista
+     ejecutiva + Actualizar a la derecha) desbordaba horizontalmente a 390px —
+     confirmado con captura real. #topbarFecha y .live-chip son información
+     redundante acá (la fecha ya está en el pie del sidebar, el estado "live"
+     ya se repite en cada sección) — se ocultan solo bajo este ancho, mismo
+     patrón que .tp-sub (ya oculto siempre, ver regla base). */
+  .topbar{padding:0 14px;gap:8px;}
+  #topbarFecha,.live-chip,#execBtn{display:none;}
+  .topbar-right{gap:6px;}
+  .hbtn{padding:5px 10px;font-size:11px;}
 }
 
 /* ── MOTION: respetar preferencia del sistema ── */
@@ -447,8 +478,12 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
 <body>
 <div class="layout">
 
+<!-- Overlay del drawer mobile — clic afuera cierra el sidebar. display:none en
+     escritorio (ver regla base .sidebar-overlay), solo activo bajo 900px. -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar(false)"></div>
+
 <!-- ═══ SIDEBAR ═══ -->
-<div class="sidebar">
+<div class="sidebar" id="sidebar">
   <div class="sb-brand">
     <div class="sb-logo-card"><img src="assets/logo-esba-florida.png" alt="ESBA Florida"></div>
     <div class="sb-sub">Panel de gestión · 2026</div>
@@ -480,6 +515,9 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
 <!-- TOPBAR -->
 <div class="topbar">
   <div class="topbar-left">
+    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false" id="menuToggleBtn">
+      <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
     <div>
       <div class="tp-title" id="tpTitle">Panel de Control · ESBA Florida</div>
       <div class="tp-sub" id="tpSub">Bachillerato · Cursos · Tecnicaturas · UCASAL · Olivos + Red de sedes</div>
@@ -1161,7 +1199,21 @@ function updateLiveChip(id){
     txt.textContent='Live · Drive';
   }
 }
+// Drawer de sidebar en mobile (bajo 900px, ver @media) — abre/cierra con el botón
+// hamburguesa del topbar o tocando el overlay. aria-expanded sincronizado para
+// lectores de pantalla. En escritorio esta función no tiene efecto visual (el
+// sidebar no tiene transform ahí), pero no hace daño llamarla igual.
+function toggleSidebar(force){
+  const sb=document.getElementById('sidebar'),ov=document.getElementById('sidebarOverlay'),btn=document.getElementById('menuToggleBtn');
+  const open=typeof force==='boolean'?force:!sb.classList.contains('open');
+  sb.classList.toggle('open',open);
+  ov.classList.toggle('open',open);
+  if(btn)btn.setAttribute('aria-expanded',String(open));
+}
 function sbNav(id, el){
+  // Cierra el drawer mobile al elegir una sección — en escritorio no hace nada
+  // (el sidebar nunca tiene la clase "open" ahí).
+  toggleSidebar(false);
   // Update sidebar active item
   document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));
   if(el)el.classList.add('active');
