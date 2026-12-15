@@ -600,7 +600,7 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
   <div class="sec-top-icon">🏫</div>
   <div class="sec-top-text">
     <div class="sec-top-title">Red de Sedes · Estado 2026</div>
-    <div class="sec-top-sub">Inscriptos y activos por bimestre · AGO-SET en curso</div>
+    <div class="sec-top-sub" id="sedesSecSub">Inscriptos y activos por bimestre · cargando...</div>
   </div>
   <div class="sec-top-right">
     <span class="fci-sync" id="sedesSyncLbl">⏳ Cargando...</span>
@@ -1055,11 +1055,7 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
       </div>
       <div class="sim-ctrl" style="margin-top:2px;">
         <span class="sim-label">Meses restantes</span>
-        <select style="border:1px solid #e2e8f0;border-radius:6px;padding:6px 10px;font-size:0.8rem;color:#334155;" id="simMeses" onchange="updateSim()">
-          <option value="6" selected>6 meses (JUL–DIC)</option>
-          <option value="5">5 meses (AGO–DIC)</option>
-          <option value="4">4 meses (SEP–DIC)</option>
-        </select>
+        <select style="border:1px solid #e2e8f0;border-radius:6px;padding:6px 10px;font-size:0.8rem;color:#334155;" id="simMeses" onchange="updateSim()"><!-- opciones generadas por JS desde la fecha real, ver construirMesesSimulador() --></select>
       </div>
     </div>
     <div>
@@ -1101,7 +1097,11 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
 
 </div><!-- /wrap -->
 
-<div class="footer">ESBA Florida S.A. · Panel de gestión interna · FCI/Caja/Sedes: Google Sheets en vivo · Marketing y Ventas: Meta Ads (snapshot) + Achalay · 30 junio 2026</div>
+<!-- Antes terminaba en "· 30 junio 2026" fijo — una fecha que no correspondía a nada en
+     particular (ni "hoy", ni el último dato real de ninguna sección) y quedaba vieja sola.
+     Se saca: el topbar (topbarFecha, arriba) ya muestra "hoy" real, y cada sección muestra
+     su propia fecha de último dato — repetir una fecha acá sólo podía volver a confundir. -->
+<div class="footer">ESBA Florida S.A. · Panel de gestión interna · FCI/Caja/Sedes: Google Sheets en vivo · Marketing y Ventas: Meta Ads (snapshot) + Achalay</div>
 
 </div><!-- /content-scroll -->
 </div><!-- /main-area -->
@@ -1325,6 +1325,34 @@ async function fetchFciData(){
 // nada. En cuanto João pase el ID de esa planilla, cambiar MESES_CAJA_INDEX_SHEET_ID acá
 // abajo y listo — deja de hacer falta tocar este array nunca más.
 const MES_LABELS=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+
+// ════════════ BIMESTRES DE INSCRIPCIÓN (Red de Sedes) — cálculo perpetuo ════════════
+// Antes el panel tenía BIM_LABELS fijo a 5 bimestres (hasta AGO-SET) y el índice del
+// "último bimestre" pisado a mano (a2026[4]) — cada bimestre nuevo pedía editar código
+// a mano y quedaba desactualizado 2-3 meses (encontrado en la auditoría 2026-12-15).
+// Acá se calcula de forma perpetua: el ciclo arranca en diciembre (DIC-ENE, FEB-MAR,
+// ABR-MAY, JUN-JUL, AGO-SET, OCT-NOV) y vuelve a empezar cada diciembre — "bimestre 1"
+// de este panel es DIC 2025-ENE 2026, así que el índice crece sin techo (b7=DIC-ENE
+// 2026-27, b8=FEB-MAR 2027, etc.) sin volver a tocar este código.
+const MES_BIM=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SET','OCT','NOV','DIC']; // 'SET', no 'SEP' — así se escribía ya en los labels existentes (AGO-SET)
+const MES_COMPLETO_BIM=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const BIM_CICLO_INICIO=[11,1,3,5,7,9]; // índice (0=ENE) del primer mes de cada bimestre dentro del ciclo de 6
+function bimLabel(idxUno){ // idxUno: 1-based (b1, b2, ...)
+  const pos=(idxUno-1)%6;
+  const m1=BIM_CICLO_INICIO[pos],m2=(m1+1)%12;
+  return MES_BIM[m1]+'-'+MES_BIM[m2];
+}
+function bimMesCierre(idxUno){ // nombre completo en minúscula del 2do mes del bimestre (para "~fin de X")
+  const pos=(idxUno-1)%6;
+  const m2=(BIM_CICLO_INICIO[pos]+1)%12;
+  return MES_COMPLETO_BIM[m2];
+}
+function indiceBimestreParaFecha(d){
+  const mes=d.getMonth(),anio=d.getFullYear();
+  const bimAnio=mes===11?anio:anio-1; // dic pertenece a su propio año-bimestre; ene-nov pertenecen al que arrancó en dic del año anterior
+  const posEnCiclo=Math.floor(((mes+1)%12)/2); // dic→0, ene→0, feb/mar→1, ... oct/nov→5
+  return (bimAnio-2025)*6+posEnCiclo+1;
+}
 const MESES_CAJA_INDEX_SHEET_ID=null; // pendiente: pasarle el ID de la planilla índice acá
 const MESES_CAJA_BOOTSTRAP=[
   {m:'ENE',anio:2026,id:'1JElUN05dxwGmFBvgrRrBblb33moFcl-PueVUEPKxRGs'},
@@ -2075,15 +2103,19 @@ new Chart(document.getElementById('chartOlivos'),{type:'bar',data:{labels:D.bach
 
 // ════════════ SEDES 2026 · CHARTS + TABLA (live desde "Resumen Sedes 2026") ════════════
 let chartBimNuevos=null,chartBimActivos=null;
-function renderSedesSection(sedes,y2025){
-  // AGO-SET (b5) es el bimestre en curso desde septiembre 2026 — JUN-JUL (b4)
-  // ya cerró, se le sacó el "*" (que marca "en curso, cifra parcial").
-  const BIM_LABELS=['DIC-ENE','FEB-MAR','ABR-MAY','JUN-JUL','AGO-SET*'];
+// nBim: cuántos bimestres mostrar — antes fijo a 5 (hasta AGO-SET), ahora lo deriva
+// indiceBimestreParaFecha() de la fecha real de hoy (nunca menos de 5, por compatibilidad
+// con datos viejos). El bimestre de hoy puede no tener datos todavía en la planilla —
+// se muestra igual, en "—"/0, con el "*" de "en curso", mismo criterio que ya existía.
+function renderSedesSection(sedes,y2025,nBim){
+  nBim=nBim||Math.max(5,indiceBimestreParaFecha(new Date()));
+  const BIM_LABELS=Array.from({length:nBim},(_,i)=>bimLabel(i+1));
+  BIM_LABELS[nBim-1]+='*';
   const sum=k=>sedes.reduce((s,x)=>s+(x[k]||0),0);
-  const n2026=[sum('b1n'),sum('b2n'),sum('b3n'),sum('b4n'),sum('b5n')];
-  const a2026=[sum('b1a'),sum('b2a'),sum('b3a'),sum('b4a'),sum('b5a')];
-  const n2025=y2025?[y2025.b1n,y2025.b2n,y2025.b3n,y2025.b4n,y2025.b5n]:[null,null,null,null,null];
-  const a2025=y2025?[y2025.b1a,y2025.b2a,y2025.b3a,y2025.b4a,y2025.b5a]:[null,null,null,null,null];
+  const n2026=Array.from({length:nBim},(_,i)=>sum('b'+(i+1)+'n'));
+  const a2026=Array.from({length:nBim},(_,i)=>sum('b'+(i+1)+'a'));
+  const n2025=Array.from({length:nBim},(_,i)=>y2025?(y2025['b'+(i+1)+'n']??null):null);
+  const a2025=Array.from({length:nBim},(_,i)=>y2025?(y2025['b'+(i+1)+'a']??null):null);
 
   if(chartBimNuevos)chartBimNuevos.destroy();
   if(chartBimActivos)chartBimActivos.destroy();
@@ -2115,21 +2147,32 @@ function renderSedesSection(sedes,y2025){
     extremesEl.innerHTML=peores.length?peores.map(mini).join(''):'<div style="font-size:0.72rem;color:var(--text-3);">Ninguna sede con caída de activos entre FEB-MAR y ABR-MAY.</div>';
   }
 
-  let h=`<thead><tr><th rowspan="2">Sede</th><th class="tc grp" colspan="2">DIC-ENE</th><th class="tc grp" colspan="2">FEB-MAR</th><th class="tc grp" colspan="2">ABR-MAY</th><th class="tc grp" colspan="2">JUN-JUL</th><th class="tc grp" colspan="2">AGO-SET*</th><th class="tr" rowspan="2">Total cerrado</th></tr><tr><th class="tc grp">N</th><th class="tc grp">A</th><th class="tc grp">N</th><th class="tc grp">A</th><th class="tc grp">N</th><th class="tc grp">A</th><th class="tc grp">N</th><th class="tc grp">A</th><th class="tc grp">N</th><th class="tc grp">A</th></tr></thead><tbody>`;
-  // Orden por total de inscriptos nuevos incluyendo b5 (AGO-SET) — si no, una
-  // sede que sólo tiene datos en el bimestre en curso (como "MDP - Cpitanes",
-  // sin nada en b1-b4) quedaría siempre al final del ranking sin importar cuánto
-  // aportó este bimestre.
-  const sorted=[...sedes].sort((a,b)=>((b.b1n||0)+(b.b2n||0)+(b.b3n||0)+(b.b4n||0)+(b.b5n||0))-((a.b1n||0)+(a.b2n||0)+(a.b3n||0)+(a.b4n||0)+(a.b5n||0)));
-  let t1n=0,t1a=0,t2n=0,t2a=0,t3n=0,t3a=0,t4n=0,t4a=0,t5n=0,t5a=0;
+  // Header y columnas 100% generados desde nBim — antes eran 5 <th> escritos a mano,
+  // sumar un bimestre pedía tocar este HTML armado en JS a mano. BIM_LABELS ya trae
+  // el '*' en el último (en curso) desde arriba.
+  let h=`<thead><tr><th rowspan="2">Sede</th>${BIM_LABELS.map(l=>`<th class="tc grp" colspan="2">${l}</th>`).join('')}<th class="tr" rowspan="2">Total cerrado</th></tr><tr>${BIM_LABELS.map(()=>'<th class="tc grp">N</th><th class="tc grp">A</th>').join('')}</tr></thead><tbody>`;
+  // Orden por total de inscriptos nuevos incluyendo el bimestre en curso — si no, una
+  // sede que sólo tiene datos en el bimestre en curso (como "MDP - Cpitanes", sin nada
+  // en bimestres anteriores) quedaría siempre al final del ranking sin importar cuánto
+  // aportó este bimestre. Generalizado a nBim (antes sumaba b1..b5 a mano).
+  const sumaN=s=>{let t=0;for(let i=1;i<=nBim;i++)t+=s['b'+i+'n']||0;return t;};
+  const sorted=[...sedes].sort((a,b)=>sumaN(b)-sumaN(a));
+  const totales=Array.from({length:nBim},()=>({n:0,a:0}));
   sorted.forEach(s=>{
-    // "Total cerrado" sigue siendo sólo b1-b3 (no incluye b4 ni b5) — mismo
-    // criterio que ya usaba esta columna antes de este fix, no se amplía acá.
+    // "Total cerrado" sigue siendo sólo b1-b3 (no incluye el resto) — mismo criterio
+    // que ya usaba esta columna antes de este fix, no se amplía acá a propósito.
     const tot=(s.b1n||0)+(s.b2n||0)+(s.b3n||0);
-    t1n+=s.b1n||0;t1a+=s.b1a||0;t2n+=s.b2n||0;t2a+=s.b2a||0;t3n+=s.b3n||0;t3a+=s.b3a||0;t4n+=s.b4n||0;t4a+=s.b4a||0;t5n+=s.b5n||0;t5a+=s.b5a||0;
-    h+=`<tr><td class="bold">${s.n}</td><td class="tc num-s">${dash(s.b1n)}</td><td class="tc">${dash(s.b1a)}</td><td class="tc num-s">${dash(s.b2n)}</td><td class="tc">${dash(s.b2a)}</td><td class="tc num-s">${dash(s.b3n)}</td><td class="tc">${dash(s.b3a)}</td><td class="tc num-s">${dash(s.b4n)}</td><td class="tc">${dash(s.b4a)}</td><td class="tc num-s">${dash(s.b5n)}</td><td class="tc">${dash(s.b5a)}</td><td class="tr bold">${tot}</td></tr>`;
+    let celdas='';
+    for(let i=1;i<=nBim;i++){
+      const n=s['b'+i+'n'],a=s['b'+i+'a'];
+      totales[i-1].n+=n||0;totales[i-1].a+=a||0;
+      celdas+=`<td class="tc num-s">${dash(n)}</td><td class="tc">${dash(a)}</td>`;
+    }
+    h+=`<tr><td class="bold">${s.n}</td>${celdas}<td class="tr bold">${tot}</td></tr>`;
   });
-  h+=`</tbody><tfoot><tr><td>TOTAL 2026</td><td class="tc num-s bold">${t1n}</td><td class="tc bold">${t1a}</td><td class="tc num-s bold">${t2n}</td><td class="tc bold">${t2a}</td><td class="tc num-s bold">${t3n}</td><td class="tc bold">${t3a}</td><td class="tc num-s bold">${t4n||'—'}</td><td class="tc bold">${t4a||'—'}</td><td class="tc num-s bold">${t5n||'—'}</td><td class="tc bold">${t5a||'—'}</td><td class="tr bold">${t1n+t2n+t3n}</td></tr></tfoot>`;
+  const totalGeneral=totales.slice(0,3).reduce((s,x)=>s+x.n,0); // mismo criterio: Total 2026 de la fila TOTAL = sólo b1-b3, igual que "Total cerrado" por sede
+  const celdasTotal=totales.map(t=>`<td class="tc num-s bold">${t.n||'—'}</td><td class="tc bold">${t.a||'—'}</td>`).join('');
+  h+=`</tbody><tfoot><tr><td>TOTAL 2026</td>${celdasTotal}<td class="tr bold">${totalGeneral}</td></tr></tfoot>`;
   t.innerHTML=h;
 
   const nuevosCerrados=n2026[0]+n2026[1]+n2026[2];
@@ -2144,54 +2187,70 @@ function renderSedesSection(sedes,y2025){
     document.getElementById('kpiInscriptos').className='kpi-val '+(diffN>=0?'pos':'neg');
   }
 
-  // AGO-SET (índice 4, último bimestre EN CURSO, no el último cerrado) — mismo
-  // criterio que decisión 2026-07-31 (antes JUN-JUL, índice 3), actualizado
-  // 2026-09-03 al arrancar el bimestre siguiente. Incluye "MDP - Cpitanes"
-  // (~117 alumnos nuevos, acuerdo con el sindicato de capitanes de Mar del
-  // Plata) como fila propia, sin mezclarse con la fila "Mar del Plata".
-  const activosUltimo=a2026[4],activos2025Mismo=a2025[4];
+  // Último bimestre EN CURSO (no el último cerrado) — antes índice fijo a mano (4=AGO-SET,
+  // y antes de eso 3=JUN-JUL), se desactualizaba cada vez que arrancaba un bimestre nuevo.
+  // Ahora es siempre nBim-1 (el último de la serie, que ya se calculó de la fecha real).
+  // Incluye "MDP - Cpitanes" (~117 alumnos nuevos, acuerdo con el sindicato de capitanes
+  // de Mar del Plata) como fila propia, sin mezclarse con la fila "Mar del Plata".
+  const ultimoLbl=bimLabel(nBim); // sin el '*', para texto plano tipo "Alumnos activos · OCT-NOV 2026"
+  const activosUltimo=a2026[nBim-1],activos2025Mismo=a2025[nBim-1];
   document.getElementById('sedesInsActivos').textContent=activosUltimo.toLocaleString('es-AR');
   document.getElementById('kpiActivos').textContent=activosUltimo.toLocaleString('es-AR');
-  document.getElementById('kpiActivosLbl').textContent='Alumnos activos · AGO-SET 2026';
+  document.getElementById('kpiActivosLbl').textContent='Alumnos activos · '+ultimoLbl+' 2026';
+  const kpiParcial=document.getElementById('kpiActivosParcial');
+  if(kpiParcial)kpiParcial.textContent='⏳ Bimestre en curso — cifra parcial, sube hasta el cierre (~fin de '+bimMesCierre(nBim)+')';
   if(activos2025Mismo){
     const diffA=activosUltimo-activos2025Mismo,pctA=Math.round(diffA/activos2025Mismo*100);
     const elA=document.getElementById('kpiActivosDiff');
     elA.innerHTML=(diffA>=0?'▲ +':'▼ −')+Math.abs(diffA).toLocaleString('es-AR')+' vs 2025 ('+(pctA>=0?'+':'')+pctA+'%)';
     elA.className='kpi-diff '+(diffA>=0?'pos':'neg');
     document.getElementById('kpiActivos').className='kpi-val '+(diffA>=0?'pos':'neg');
-    document.getElementById('kpiActivosSub').textContent='Vs '+activos2025Mismo.toLocaleString('es-AR')+' en AGO-SET 2025';
+    document.getElementById('kpiActivosSub').textContent='Vs '+activos2025Mismo.toLocaleString('es-AR')+' en '+ultimoLbl+' 2025';
   }
   document.getElementById('kpiCantSedes').textContent=sedes.length;
+
+  // SB_META (subtítulo del topbar al navegar a esta sección) y el subtítulo fijo del
+  // header de la sección — antes ambos quedaban con fecha fija ("Bimestre ABR–MAY 2026",
+  // "AGO-SET en curso") sin relación con los datos reales. Mismo patrón que ya usa FCI.
+  const subTexto='Inscriptos y activos por bimestre · '+ultimoLbl+' en curso';
+  const subEl=document.getElementById('sedesSecSub');
+  if(subEl)subEl.textContent=subTexto;
+  if(typeof SB_META!=='undefined'&&SB_META['sec-sedes'])SB_META['sec-sedes'][1]=subTexto;
 }
 
 async function fetchSedes26Data(){
   const rows=await fetchSheetCSV('1OGt8aL8jtRNwkBIBVqg1vRU93wdqPYmfWMduH7DgVio');
   const num=v=>{const n=parseInt((v||'').replace(/[^\d-]/g,''),10);return isNaN(n)?null:n;};
+  // nBim ya no es un tope fijo (antes 5, columnas C..L/r[2]..r[11] escritas a mano) —
+  // se deriva de la fecha de hoy (indiceBimestreParaFecha), así que leer un bimestre
+  // nuevo (2 columnas más en la planilla) no vuelve a pedir tocar este parser. Si la
+  // planilla todavía no tiene esas columnas, num(undefined) da null — mismo
+  // comportamiento que ya tenían las sedes sin datos en bimestres anteriores.
+  const nBim=Math.max(5,indiceBimestreParaFecha(new Date()));
+  const leerBims=r=>{const o={};for(let i=1;i<=nBim;i++){o['b'+i+'n']=num(r[2+(i-1)*2]);o['b'+i+'a']=num(r[3+(i-1)*2]);}return o;};
   const sedes=[];let y2025=null;
   for(const r of rows){
     const rank=(r[0]||'').trim(),name=(r[1]||'').trim();
     if(!name)continue;
-    // b5 = AGO-SET (bimestre en curso, arrancó a partir de septiembre 2026 —
-    // antes el parser sólo leía hasta b4/JUN-JUL; con el rollover a un 5°
-    // bimestre, las columnas 11/12 (r[10]/r[11]) quedaban sin leerse y una
-    // fila nueva sin datos en b1-b4, como "MDP - Cpitanes", parecía vacía
-    // aunque tuviera 117 activos cargados en AGO-SET. Ver renderSedesSection.
-    if(/^2025$/.test(name)){y2025={b1n:num(r[2]),b1a:num(r[3]),b2n:num(r[4]),b2a:num(r[5]),b3n:num(r[6]),b3a:num(r[7]),b4n:num(r[8]),b4a:num(r[9]),b5n:num(r[10]),b5a:num(r[11])};continue;}
+    if(/^2025$/.test(name)){y2025=leerBims(r);continue;}
     if(!/^\d+$/.test(rank))continue;
-    sedes.push({n:name,b1n:num(r[2]),b1a:num(r[3]),b2n:num(r[4]),b2a:num(r[5]),b3n:num(r[6]),b3a:num(r[7]),b4n:num(r[8]),b4a:num(r[9]),b5n:num(r[10]),b5a:num(r[11])});
+    sedes.push({n:name,...leerBims(r)});
   }
   if(sedes.length<5)throw new Error('parse failed');
-  return{sedes,y2025:y2025||FALLBACK_SEDES_Y2025};
+  return{sedes,y2025:y2025||FALLBACK_SEDES_Y2025,nBim};
 }
 async function loadSedes26(btn){
   const syncLbl=document.getElementById('sedesSyncLbl');
   if(btn){btn.disabled=true;btn.innerHTML='<span class="spinning">⏳</span> Cargando...';}
   try{
-    const{sedes,y2025}=await fetchSedes26Data();
-    renderSedesSection(sedes,y2025);
+    const{sedes,y2025,nBim}=await fetchSedes26Data();
+    renderSedesSection(sedes,y2025,nBim);
     syncLbl.textContent='🟢 Datos en vivo · Google Sheets';syncLbl.classList.add('live');
   }catch(e){
-    renderSedesSection(FALLBACK_SEDES26,FALLBACK_SEDES_Y2025);
+    // Fallback fijo en b1-b4 (hasta JUN-JUL) — es literalmente lo último que se
+    // guardó a mano la vez que se perdió la conexión, no una planilla con 5
+    // bimestres: nBim=4 explícito para no mostrar un 5° bimestre falso en "—".
+    renderSedesSection(FALLBACK_SEDES26,FALLBACK_SEDES_Y2025,4);
     syncLbl.textContent='📋 Datos al 30/6/2026 (sin conexión)';syncLbl.classList.remove('live');
   }
   if(btn){btn.disabled=false;btn.innerHTML='🔄 Actualizar Sedes';}
@@ -2398,7 +2457,11 @@ function renderPL26(months){
     const parcial=months.find(mo=>mo.parcial);
     const cerrados=months.filter(mo=>!mo.parcial);
     const ultimoCerrado=cerrados[cerrados.length-1];
-    subEl.textContent=`${months[0].m}–${months[months.length-1].m} 2026 · Cash basis · ARS corrientes · derivado de Caja Diaria en vivo`+(ultimoCerrado?` · ${ultimoCerrado.m} cerrado`:'')+(parcial?` · ${parcial.m} en curso`:'');
+    const subTexto=`${months[0].m}–${months[months.length-1].m} 2026 · Cash basis · ARS corrientes · derivado de Caja Diaria en vivo`+(ultimoCerrado?` · ${ultimoCerrado.m} cerrado`:'')+(parcial?` · ${parcial.m} en curso`:'');
+    subEl.textContent=subTexto;
+    // Topbar (SB_META) quedaba fijo en "ENE–JUN 2026" aunque esta misma línea de abajo
+    // sí se actualizara sola — mismo patrón que ya usa FCI (ver fciSecSub más arriba).
+    if(typeof SB_META!=='undefined'&&SB_META['sec-pl26'])SB_META['sec-pl26'][1]=subTexto;
   }
   const labels=months.map(mo=>mo.m+(mo.live===false?'':''));
   const ing=months.map(mo=>mo.ingresos/1e6);
@@ -2562,6 +2625,26 @@ function updateReachSim(){
 // de forma async desde loadSedes26(); mientras no esté listo, usa el valor fijo como
 // fallback (mismo patrón que el resto del panel: nunca queda en blanco).
 let SIM_CONFIRMADOS_REAL=null;
+// El dropdown "Meses restantes" tenía 3 <option> escritos a mano (6/5/4 meses, JUL–DIC/
+// AGO–DIC/SEP–DIC) — quedaron en el pasado apenas pasó julio. Se genera solo desde la
+// fecha de hoy: "meses que quedan desde el mes actual hasta diciembre inclusive" y los
+// 2 anteriores a esa cuenta, igual criterio que tenían las 3 opciones viejas (julio daba
+// exactamente 6/5/4 — se verificó que esta fórmula reproduce esos mismos 3 valores).
+function construirMesesSimulador(){
+  const sel=document.getElementById('simMeses');
+  if(!sel)return;
+  const mesIdx=new Date().getMonth(); // 0=ene..11=dic
+  const restante=12-mesIdx; // dic(11)→1, jul(6)→6
+  const opts=[];
+  for(let k=0;k<3;k++){
+    const n=restante-k,startIdx=mesIdx+k;
+    if(n<1||startIdx>11)break;
+    const label=n===1?`1 mes (${MES_LABELS[startIdx]})`:`${n} meses (${MES_LABELS[startIdx]}–DIC)`;
+    opts.push({n,label});
+  }
+  if(!opts.length)opts.push({n:1,label:'1 mes (DIC)'}); // salvaguarda defensiva, no debería activarse nunca
+  sel.innerHTML=opts.map((o,i)=>`<option value="${o.n}"${i===0?' selected':''}>${o.label}</option>`).join('');
+}
 function updateSim(){
   const target=parseInt(document.getElementById('simTarget').value)||1000;
   document.getElementById('simSlider').value=target;
@@ -2597,6 +2680,7 @@ function updateSim(){
   document.getElementById('strategicNote').innerHTML=`Con un objetivo de <strong>${target.toLocaleString()}</strong> inscriptos, necesitás llegar a <strong>${Math.round(ritmoNec)}/mes</strong> en los próximos ${mesesRest} meses. En escenario realista ($35k CPI), el presupuesto mensual necesario es <strong>${f(invReal/mesesRest)}</strong> — vs $2.8M invertidos en MAR 2026 (${incPct>0?'+'+incPct:incPct}% de ajuste).`;
 }
 document.getElementById('simTarget').addEventListener('input',function(){document.getElementById('simSlider').value=this.value;updateSim();});
+construirMesesSimulador();
 updateSim();
 (async function cargarConfirmadosReales(){
   try{
