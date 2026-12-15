@@ -1959,8 +1959,8 @@ function renderCajaDashboard(d,opts){
   const ing=d.ing||{},egr=d.egr||{},toM=v=>(v||0)/1e6;
   if(_chartsCaja['ing'+sfx])_chartsCaja['ing'+sfx].destroy();
   if(_chartsCaja['egr'+sfx])_chartsCaja['egr'+sfx].destroy();
-  _chartsCaja['ing'+sfx]=new Chart(document.getElementById('chartCajaIng'+sfx),{type:'doughnut',data:{labels:['Cobros sedes','Cobros directos','Mercado Pago','Sin clasificar'],datasets:[{data:[toM(ing.Cobros_sedes),toM(ing.Cobros_directos),toM(ing.Mercado_Pago),toM(ing.Sin_clasificar)],backgroundColor:['#3b82f6','#0ea5e9','#06b6d4','#cbd5e1'],borderColor:'#fff',borderWidth:3,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{padding:6,usePointStyle:true,boxWidth:8,font:{size:10}}},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: $${ctx.parsed.toFixed(1)}M`}}}}});
-  _chartsCaja['egr'+sfx]=new Chart(document.getElementById('chartCajaEgr'+sfx),{type:'doughnut',data:{labels:['Sueldos','Impuestos','Comis. cursos','Honorarios','Alquiler','Moratorias','Publicidad','Participación','Bancarios','Servicios','Otros'],datasets:[{data:[toM(egr.Sueldos),toM(egr.Impuestos),toM(egr.Comis_cursos),toM(egr.Honorarios),toM(egr.Alquiler),toM(egr.Moratorias),toM(egr.Publicidad),toM(egr.Participacion),toM(egr.Bancarios),toM(egr.Servicios),toM(egr.Otros)],backgroundColor:['#ef4444','#f97316','#f59e0b','#eab308','#22c55e','#6366f1','#ec4899','#14b8a6','#38bdf8','#a78bfa','#94a3b8'],borderColor:'#fff',borderWidth:2,hoverOffset:5}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'bottom',labels:{padding:5,usePointStyle:true,boxWidth:8,font:{size:10}}},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: $${ctx.parsed.toFixed(1)}M`}}}}});
+  _chartsCaja['ing'+sfx]=new Chart(document.getElementById('chartCajaIng'+sfx),{type:'doughnut',data:{labels:['Cobros sedes','Cobros directos','Mercado Pago','Sin clasificar'],datasets:[{data:[toM(ing.Cobros_sedes),toM(ing.Cobros_directos),toM(ing.Mercado_Pago),toM(ing.Sin_clasificar)],backgroundColor:['#26276E','#697FA5','#5FBDD3','#cbd5e1'],borderColor:'#fff',borderWidth:3,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{padding:6,usePointStyle:true,boxWidth:8,font:{size:10}}},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: $${ctx.parsed.toFixed(1)}M`}}}}});
+  _chartsCaja['egr'+sfx]=new Chart(document.getElementById('chartCajaEgr'+sfx),{type:'doughnut',data:{labels:['Sueldos','Impuestos','Comis. cursos','Honorarios','Alquiler','Moratorias','Publicidad','Participación','Bancarios','Servicios','Otros'],datasets:[{data:[toM(egr.Sueldos),toM(egr.Impuestos),toM(egr.Comis_cursos),toM(egr.Honorarios),toM(egr.Alquiler),toM(egr.Moratorias),toM(egr.Publicidad),toM(egr.Participacion),toM(egr.Bancarios),toM(egr.Servicios),toM(egr.Otros)],backgroundColor:['#BF0411','#ED2F59','#3A3B8F','#C882B6','#51A8B1','#697FA5','#1a1b4f','#90191C','#26276E','#5FBDD3','#94a3b8'],borderColor:'#fff',borderWidth:2,hoverOffset:5}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'bottom',labels:{padding:5,usePointStyle:true,boxWidth:8,font:{size:10}}},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: $${ctx.parsed.toFixed(1)}M`}}}}});
 }
 // tipo: 'cerrado' (último mes calendario ya terminado, estable) | 'actual' (mes en curso,
 // parcial hasta el último día con datos reales de la columna FECHA).
@@ -2132,24 +2132,24 @@ const SEDES_CPI_MAR26=[
 // ════════════ CHARTS FINANCIERO ════════════
 const res=D.ingresos.map((v,i)=>v-D.gastos[i]);
 new Chart(document.getElementById('chartPL'),{type:'bar',data:{labels:D.meses,datasets:[
-  {label:'Ingresos',data:D.ingresos.map(v=>v/1e6),backgroundColor:'rgba(59,130,246,0.7)',borderColor:'#3b82f6',borderWidth:1,borderRadius:4,order:2},
-  {label:'Gastos',data:D.gastos.map(v=>v/1e6),backgroundColor:'rgba(239,68,68,0.6)',borderColor:'#ef4444',borderWidth:1,borderRadius:4,order:2},
+  {label:'Ingresos',data:D.ingresos.map(v=>v/1e6),backgroundColor:'rgba(38,39,110,0.75)',borderColor:'#26276E',borderWidth:1,borderRadius:4,order:2},
+  {label:'Gastos',data:D.gastos.map(v=>v/1e6),backgroundColor:'rgba(191,4,17,0.65)',borderColor:'#BF0411',borderWidth:1,borderRadius:4,order:2},
   {label:'Resultado',data:res.map(v=>v/1e6),type:'line',borderColor:'#16a34a',backgroundColor:'transparent',borderWidth:2.5,pointRadius:5,pointBackgroundColor:res.map(v=>v>=0?'#16a34a':'#dc2626'),pointBorderColor:'#fff',pointBorderWidth:2,fill:false,tension:0.35,order:1,yAxisID:'y2'}
 ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{padding:12,usePointStyle:true}},tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${ctx.parsed.y>=0?'+':''}$${ctx.parsed.y.toFixed(1)}M`}}},scales:{x:{grid:{color:gc},border:{color:bc}},y:{grid:{color:gc},border:{color:bc},ticks:{callback:v=>'$'+v+'M'}},y2:{position:'right',grid:{display:false},border:{color:bc},ticks:{callback:v=>(v>=0?'+':'')+v+'M',color:'#16a34a'}}}}});
 
 new Chart(document.getElementById('chartAlumnos'),{type:'line',data:{labels:D.meses,datasets:[
-  {label:'Activos',data:D.activos,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.08)',fill:true,tension:0.35,borderWidth:2,pointRadius:4,pointBackgroundColor:'#3b82f6',pointBorderColor:'#fff',pointBorderWidth:2},
+  {label:'Activos',data:D.activos,borderColor:'#26276E',backgroundColor:'rgba(38,39,110,0.08)',fill:true,tension:0.35,borderWidth:2,pointRadius:4,pointBackgroundColor:'#26276E',pointBorderColor:'#fff',pointBorderWidth:2},
   {label:'Cobrado',data:D.cobrado,borderColor:'#16a34a',backgroundColor:'rgba(22,163,74,0.08)',fill:true,tension:0.35,borderWidth:2,pointRadius:4,pointBackgroundColor:'#16a34a',pointBorderColor:'#fff',pointBorderWidth:2}
 ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{padding:10,usePointStyle:true}}},scales:{x:{grid:{color:gc},border:{color:bc}},y:{grid:{color:gc},border:{color:bc},min:600}}}});
 
-new Chart(document.getElementById('chartIngresos'),{type:'doughnut',data:{labels:D.fLbl,datasets:[{data:D.fVal.map(v=>v/1e6),backgroundColor:['#3b82f6','#06b6d4','#a78bfa','#f97316','#f472b6'],borderColor:'#fff',borderWidth:3,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'64%',plugins:{legend:{position:'bottom',labels:{padding:7,usePointStyle:true,boxWidth:8,font:{size:10}}},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: $${ctx.parsed.toFixed(1)}M`}}}}});
+new Chart(document.getElementById('chartIngresos'),{type:'doughnut',data:{labels:D.fLbl,datasets:[{data:D.fVal.map(v=>v/1e6),backgroundColor:['#26276E','#5FBDD3','#697FA5','#C882B6','#51A8B1'],borderColor:'#fff',borderWidth:3,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'64%',plugins:{legend:{position:'bottom',labels:{padding:7,usePointStyle:true,boxWidth:8,font:{size:10}}},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: $${ctx.parsed.toFixed(1)}M`}}}}});
 
-new Chart(document.getElementById('chartGastos'),{type:'doughnut',data:{labels:D.gLbl,datasets:[{data:D.gVal.map(v=>v/1e6),backgroundColor:['#ef4444','#f97316','#f59e0b','#eab308','#22c55e','#14b8a6','#06b6d4','#3b82f6','#6366f1','#8b5cf6','#ec4899','#f43f5e','#94a3b8'],borderColor:'#fff',borderWidth:2,hoverOffset:5}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{padding:5,usePointStyle:true,boxWidth:8,font:{size:10}}},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: $${ctx.parsed.toFixed(1)}M`}}}}});
+new Chart(document.getElementById('chartGastos'),{type:'doughnut',data:{labels:D.gLbl,datasets:[{data:D.gVal.map(v=>v/1e6),backgroundColor:['#BF0411','#90191C','#ED2F59','#3A3B8F','#C882B6','#51A8B1','#697FA5','#1a1b4f','#26276E','#5FBDD3','#BF0411','#90191C','#94a3b8'],borderColor:'#fff',borderWidth:2,hoverOffset:5}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{padding:5,usePointStyle:true,boxWidth:8,font:{size:10}}},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: $${ctx.parsed.toFixed(1)}M`}}}}});
 
 new Chart(document.getElementById('chartOlivos'),{type:'bar',data:{labels:D.bach.m,datasets:[
-  {label:'Olivos directo',data:D.bach.ol.map(v=>v/1e6),backgroundColor:'rgba(59,130,246,0.8)',borderRadius:4,stack:'s'},
-  {label:'Comisión EF',data:D.bach.ef.map(v=>v/1e6),backgroundColor:'rgba(22,163,74,0.8)',borderRadius:4,stack:'s'},
-  {label:'Cobranza sedes',data:D.bach.sd.map(v=>v/1e6),backgroundColor:'rgba(124,58,237,0.7)',borderRadius:4,stack:'s'}
+  {label:'Olivos directo',data:D.bach.ol.map(v=>v/1e6),backgroundColor:'rgba(38,39,110,0.82)',borderRadius:4,stack:'s'},
+  {label:'Comisión EF',data:D.bach.ef.map(v=>v/1e6),backgroundColor:'rgba(81,168,177,0.82)',borderRadius:4,stack:'s'},
+  {label:'Cobranza sedes',data:D.bach.sd.map(v=>v/1e6),backgroundColor:'rgba(200,130,182,0.75)',borderRadius:4,stack:'s'}
 ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{padding:12,usePointStyle:true}}},scales:{x:{stacked:true,grid:{color:gc},border:{color:bc}},y:{stacked:true,grid:{color:gc},border:{color:bc},ticks:{callback:v=>'$'+v+'M'}}}}});
 
 // ════════════ TABLE P&L ════════════
@@ -2187,12 +2187,12 @@ function renderSedesSection(sedes,y2025,nBim){
   if(chartBimActivos)chartBimActivos.destroy();
   chartBimNuevos=new Chart(document.getElementById('chartBimNuevos'),{type:'bar',data:{labels:BIM_LABELS,datasets:[
     {label:'2025',data:n2025,backgroundColor:'rgba(148,163,184,0.5)',borderColor:'#94a3b8',borderWidth:1.5,borderRadius:4},
-    {label:'2026',data:n2026,backgroundColor:'rgba(14,165,233,0.75)',borderColor:'#0284c7',borderWidth:1.5,borderRadius:4}
+    {label:'2026',data:n2026,backgroundColor:'rgba(38,39,110,0.78)',borderColor:'#26276E',borderWidth:1.5,borderRadius:4}
   ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{padding:10,usePointStyle:true}}},scales:{x:{grid:{color:gc},border:{color:bc}},y:{grid:{color:gc},border:{color:bc}}}}});
 
   chartBimActivos=new Chart(document.getElementById('chartBimActivos'),{type:'bar',data:{labels:BIM_LABELS,datasets:[
     {label:'2025',data:a2025,backgroundColor:'rgba(148,163,184,0.5)',borderColor:'#94a3b8',borderWidth:1.5,borderRadius:4},
-    {label:'2026',data:a2026,backgroundColor:'rgba(59,130,246,0.7)',borderColor:'#2563eb',borderWidth:1.5,borderRadius:4}
+    {label:'2026',data:a2026,backgroundColor:'rgba(58,59,143,0.78)',borderColor:'#3A3B8F',borderWidth:1.5,borderRadius:4}
   ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{padding:10,usePointStyle:true}}},scales:{x:{grid:{color:gc},border:{color:bc}},y:{grid:{color:gc},border:{color:bc}}}}});
 
   const t=document.getElementById('tableSedes26');
@@ -2448,10 +2448,14 @@ loadSedeCentral();
 
 // ════════════ ADS CHARTS ════════════
 (()=>{
-  const cpiColors=ADS.cpi.map(v=>v<25000?'rgba(34,197,94,0.85)':v<50000?'rgba(59,130,246,0.85)':v<80000?'rgba(249,115,22,0.85)':'rgba(239,68,68,0.85)');
-  const cpiBorder=ADS.cpi.map(v=>v<25000?'#16a34a':v<50000?'#2563eb':v<80000?'#ea580c':'#dc2626');
+  /* Semántica de 4 niveles (eficiente→malo) sin tocar, solo el hex: verde se queda
+     igual al --pos del resto del panel (no es un color de marca, es semántico — "bien"
+     tiene que seguir leyéndose como verde en cualquier paleta); azul/ámbar/rojo pasan
+     a los tonos reales de marca/semánticos ya definidos en :root. */
+  const cpiColors=ADS.cpi.map(v=>v<25000?'rgba(28,122,58,0.85)':v<50000?'rgba(38,39,110,0.85)':v<80000?'rgba(180,83,9,0.85)':'rgba(191,4,17,0.85)');
+  const cpiBorder=ADS.cpi.map(v=>v<25000?'#1c7a3a':v<50000?'#26276E':v<80000?'#b45309':'#BF0411');
   new Chart(document.getElementById('chartCPI'),{type:'bar',data:{labels:ADS.meses,datasets:[{label:'CPI',data:ADS.cpi.map(v=>v/1000),backgroundColor:cpiColors,borderColor:cpiBorder,borderWidth:1.5,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`CPI: $${(ctx.parsed.y*1000).toLocaleString('es-AR')}`}}},scales:{x:{grid:{color:gc},border:{color:bc}},y:{grid:{color:gc},border:{color:bc},ticks:{callback:v=>'$'+v+'k'}}}}});
-  new Chart(document.getElementById('chartInvInsc'),{type:'bar',data:{labels:ADS.meses,datasets:[{label:'Inversión',data:ADS.inversion.map(v=>v/1e6),backgroundColor:'rgba(139,92,246,0.65)',borderColor:'#7c3aed',borderWidth:1,borderRadius:4,order:2,yAxisID:'y'},{label:'Inscriptos',data:ADS.inscriptos,type:'line',borderColor:'#ea580c',backgroundColor:'rgba(249,115,22,0.1)',borderWidth:2.5,pointRadius:6,pointBackgroundColor:'#ea580c',pointBorderColor:'#fff',pointBorderWidth:2,fill:false,tension:0.35,order:1,yAxisID:'y2'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{padding:12,usePointStyle:true}}},scales:{x:{grid:{color:gc},border:{color:bc}},y:{grid:{color:gc},border:{color:bc},ticks:{callback:v=>'$'+v+'M'}},y2:{position:'right',grid:{display:false},border:{color:bc},ticks:{color:'#ea580c'}}}}});
+  new Chart(document.getElementById('chartInvInsc'),{type:'bar',data:{labels:ADS.meses,datasets:[{label:'Inversión',data:ADS.inversion.map(v=>v/1e6),backgroundColor:'rgba(38,39,110,0.75)',borderColor:'#26276E',borderWidth:1,borderRadius:4,order:2,yAxisID:'y'},{label:'Inscriptos',data:ADS.inscriptos,type:'line',borderColor:'#ED2F59',backgroundColor:'rgba(237,47,89,0.1)',borderWidth:2.5,pointRadius:6,pointBackgroundColor:'#ED2F59',pointBorderColor:'#fff',pointBorderWidth:2,fill:false,tension:0.35,order:1,yAxisID:'y2'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{padding:12,usePointStyle:true}}},scales:{x:{grid:{color:gc},border:{color:bc}},y:{grid:{color:gc},border:{color:bc},ticks:{callback:v=>'$'+v+'M'}},y2:{position:'right',grid:{display:false},border:{color:bc},ticks:{color:'#ED2F59'}}}}});
 })();
 
 // ════════════ TABLE SEDES CPI ════════════
@@ -2553,17 +2557,17 @@ function renderPL26(months){
   const res=months.map(mo=>(mo.ingresos-mo.egresos)/1e6);
   if(chartPL26)chartPL26.destroy();
   chartPL26=new Chart(document.getElementById('chartPL26'),{type:'bar',data:{labels,datasets:[
-    {label:'Ingresos',data:ing,backgroundColor:'rgba(59,130,246,0.7)',borderColor:'#3b82f6',borderWidth:1,borderRadius:4,order:2},
-    {label:'Egresos',data:egr,backgroundColor:'rgba(239,68,68,0.6)',borderColor:'#ef4444',borderWidth:1,borderRadius:4,order:2},
+    {label:'Ingresos',data:ing,backgroundColor:'rgba(38,39,110,0.75)',borderColor:'#26276E',borderWidth:1,borderRadius:4,order:2},
+    {label:'Egresos',data:egr,backgroundColor:'rgba(191,4,17,0.65)',borderColor:'#BF0411',borderWidth:1,borderRadius:4,order:2},
     {label:'Resultado',data:res,type:'line',borderColor:'#10b981',backgroundColor:'transparent',borderWidth:2.5,pointRadius:6,pointBackgroundColor:res.map(v=>v>=0?'#10b981':'#dc2626'),pointBorderColor:'#fff',pointBorderWidth:2,fill:false,tension:0.35,order:1,yAxisID:'y2'}
   ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{padding:12,usePointStyle:true}}},scales:{x:{grid:{color:gc},border:{color:bc}},y:{grid:{color:gc},border:{color:bc},ticks:{callback:v=>'$'+v+'M'},title:{display:true,text:'M ARS',color:'#94a3b8',font:{size:10}}},y2:{position:'right',grid:{display:false},border:{color:bc},ticks:{callback:v=>(v>=0?'+':'')+v+'M',color:'#10b981'}}}}});
 
   if(chartIng26)chartIng26.destroy();
-  const ingColors=['rgba(59,130,246,0.82)','rgba(6,182,212,0.82)','rgba(167,139,250,0.82)','rgba(244,114,182,0.82)','rgba(148,163,184,0.7)'];
+  const ingColors=['rgba(38,39,110,0.82)','rgba(105,127,165,0.82)','rgba(95,189,211,0.82)','rgba(200,130,182,0.82)','rgba(148,163,184,0.7)'];
   chartIng26=new Chart(document.getElementById('chartIng26'),{type:'bar',data:{labels:months.map(mo=>mo.m),datasets:ING_CATS.map((cat,i)=>({label:cat,data:months.map(mo=>(mo.ing[cat]||0)/1e6),backgroundColor:ingColors[i],borderRadius:3,stack:'i'}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{padding:8,usePointStyle:true,boxWidth:9,font:{size:10}}},tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: $${ctx.parsed.y.toFixed(1)}M`}}},scales:{x:{stacked:true,grid:{color:gc},border:{color:bc}},y:{stacked:true,grid:{color:gc},border:{color:bc},ticks:{callback:v=>'$'+v+'M'}}}}});
 
   if(chartEgr26)chartEgr26.destroy();
-  const egrColors=['rgba(239,68,68,0.82)','rgba(124,58,237,0.78)','rgba(14,165,233,0.75)','rgba(168,85,247,0.7)','rgba(99,102,241,0.75)','rgba(20,184,166,0.75)','rgba(236,72,153,0.75)','rgba(249,115,22,0.78)','rgba(148,163,184,0.65)'];
+  const egrColors=['rgba(191,4,17,0.82)','rgba(237,47,89,0.78)','rgba(58,59,143,0.75)','rgba(200,130,182,0.7)','rgba(81,168,177,0.75)','rgba(105,127,165,0.75)','rgba(26,27,79,0.75)','rgba(144,25,28,0.78)','rgba(148,163,184,0.65)'];
   chartEgr26=new Chart(document.getElementById('chartEgr26'),{type:'bar',data:{labels:months.map(mo=>mo.m),datasets:EGR_CATS.map((cat,i)=>({label:cat,data:months.map(mo=>(mo.egr[cat]||0)/1e6),backgroundColor:egrColors[i],borderRadius:3,stack:'e'}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{padding:6,usePointStyle:true,boxWidth:9,font:{size:10}}},tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: $${ctx.parsed.y.toFixed(1)}M`}}},scales:{x:{stacked:true,grid:{color:gc},border:{color:bc}},y:{stacked:true,grid:{color:gc},border:{color:bc},ticks:{callback:v=>'$'+v+'M'}}}}});
 
   const t=document.getElementById('tablePL26');
