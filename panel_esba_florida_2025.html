@@ -217,7 +217,12 @@ body{background:var(--bg);color:var(--text-1);font-family:'Montserrat',-apple-sy
 .kpi:hover{box-shadow:0 8px 28px rgba(38,39,110,0.09);transform:translateY(-2px);}
 .kpi::before{display:none;}
 .kpi.b::before,.kpi.r::before,.kpi.g::before,.kpi.p::before,.kpi.t::before,.kpi.o::before,.kpi.s::before,.kpi.am::before,.kpi.cy::before,.kpi.az::before{display:none;}
-.kpi-lbl{font-size:var(--fs-1);text-transform:uppercase;letter-spacing:.09em;color:var(--text-3);font-weight:500;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* Nunca truncar con "..." — un título cortado esconde información (ej. "FCI neto del
+   mes" eran las 4 cards reales que se veían truncadas en producción). line-height +
+   min-height fijos reservan el mismo alto para 1 o 2 líneas, así todas las cards de
+   una misma fila arrancan el valor a la misma altura aunque un label sea más largo
+   que otro. */
+.kpi-lbl{font-size:var(--fs-1);text-transform:uppercase;letter-spacing:.09em;color:var(--text-3);font-weight:500;margin-bottom:10px;line-height:1.35;min-height:2.7em;}
 /* Una cifra nunca se corta ni parte en líneas (antes: overflow-wrap:break-word partía
    "$40.2M" a la mitad en .kpi-grid-4 a 1440px). white-space:nowrap lo prohíbe y el
    font-size fluido por ancho de contenedor (cqi, no vw — cada card mide su propio
@@ -268,7 +273,13 @@ body{background:var(--bg);color:var(--text-1);font-family:'Montserrat',-apple-sy
    el note baja a su propia línea en vez de recortarse. */
 .card-title{font-size:var(--fs-1);font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.09em;margin-bottom:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;row-gap:4px;column-gap:8px;}
 .card-title .res-title-row{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.card-title .card-note{white-space:nowrap;flex-shrink:0;}
+/* SIN nowrap acá — a diferencia de .res-title-row (títulos fijos y cortos elegidos a
+   propósito), .card-note en una card de composición es texto variable con datos reales
+   ("Reales (todo menos traspasos internos) · $40.2M") que puede ser largo; con nowrap
+   se cortaba contra el borde de la card (bug real reportado en producción). Envuelve
+   a su propia línea completa si no entra junto al título, gracias al flex-wrap de
+   .card-title de arriba. */
+.card-title .card-note{flex-shrink:0;max-width:100%;}
 .res-card{transition:box-shadow .25s var(--ease-spring),transform .25s var(--ease-spring);}
 .res-card:hover{box-shadow:0 6px 24px rgba(38,39,110,0.1);transform:translateY(-1px);}
 .res-icon{display:inline-flex;width:18px;height:18px;margin-right:6px;vertical-align:middle;}
@@ -353,7 +364,7 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
 .mo-tab.disabled{opacity:.35;cursor:not-allowed;}
 .bank-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0;}
 .bank-card{background:#fafafa;border:0.5px solid rgba(38,39,110,0.06);border-radius:12px;padding:14px;text-align:center;container-type:inline-size;}
-.bank-card-lbl{font-size:var(--fs-1);text-transform:uppercase;font-weight:500;color:var(--text-3);margin-bottom:6px;letter-spacing:.07em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bank-card-lbl{font-size:var(--fs-1);text-transform:uppercase;font-weight:500;color:var(--text-3);margin-bottom:6px;letter-spacing:.07em;line-height:1.35;min-height:2.7em;}
 .bank-card-val{font-size:clamp(14px,9cqi,var(--fs-6));font-weight:700;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums;}
 /* Las 4 cuentas (Santander/BBVA/Efectivo/MP) son saldos, no ganancia/pérdida — antes
    usaban verde/violeta/naranja sueltos (semántica financiera mal aplicada a un saldo).
@@ -527,6 +538,11 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
   #topbarFecha,.live-chip,#execBtn{display:none;}
   .topbar-right{gap:6px;}
   .hbtn{padding:5px 10px;font-size:11px;}
+  /* .kpi-grid-4 en 2 columnas (regla de 900px) todavía apretaba subtítulos largos
+     como el de "FCI neto del mes" ("+$52.0M rescate · −$40.0M inversión") contra 4
+     líneas de texto en un celular real (bug reportado en producción). A este ancho,
+     1 sola columna: cada KPI con el ancho completo de la card en vez de la mitad. */
+  .kpi-grid-4{grid-template-columns:minmax(0,1fr);}
 }
 
 /* ── MOTION: respetar preferencia del sistema ── */
@@ -1461,6 +1477,19 @@ async function fetchFciData(){
 // nada. En cuanto João pase el ID de esa planilla, cambiar MESES_CAJA_INDEX_SHEET_ID acá
 // abajo y listo — deja de hacer falta tocar este array nunca más.
 const MES_LABELS=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+const MES_LABELS_FULL=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+// Reformatea una fecha corta tipo "15-dic" / "15-dic." / "15 dic" (como la devuelve el
+// gviz CSV de Sheets, según el formato de celda de cada planilla) a "15/12", para que
+// el panel nunca mezcle dos formatos de fecha distintos en el mismo header. Si no
+// matchea el patrón (por ejemplo, ya viene como DD/MM), devuelve el string tal cual.
+function formatFechaCorta_(fecha){
+  if(!fecha)return fecha;
+  const m=String(fecha).trim().match(/^(\d{1,2})[-\/\s]([a-zA-Zñ]{3,})\.?$/);
+  if(!m)return fecha;
+  const idx=MES_LABELS.indexOf(m[2].slice(0,3).toUpperCase());
+  if(idx===-1)return fecha;
+  return m[1].padStart(2,'0')+'/'+String(idx+1).padStart(2,'0');
+}
 
 // ════════════ BIMESTRES DE INSCRIPCIÓN (Red de Sedes) — cálculo perpetuo ════════════
 // Antes el panel tenía BIM_LABELS fijo a 5 bimestres (hasta AGO-SET) y el índice del
@@ -1527,8 +1556,8 @@ function resolverMesCerradoYActual(meses,hoy){
   return{
     actual:meses.find(x=>x.m===MES_LABELS[mIdx]&&x.anio===anio),
     cerrado:meses.find(x=>x.m===MES_LABELS[mesCerradoIdx]&&x.anio===anioCerrado),
-    labelActual:MES_LABELS[mIdx]+' '+anio,
-    labelCerrado:MES_LABELS[mesCerradoIdx]+' '+anioCerrado
+    labelActual:MES_LABELS_FULL[mIdx]+' '+anio,
+    labelCerrado:MES_LABELS_FULL[mesCerradoIdx]+' '+anioCerrado
   };
 }
 // Última fecha de la columna FECHA con movimientos reales — la Caja Diaria siempre se
@@ -2074,7 +2103,7 @@ async function loadMesCajaDashboard(tipo){
     const fmAg=v=>{if(v===null||v===undefined)return'—';return(v>=0?'+$':'-$')+Math.abs(v/1e6).toFixed(1)+'M';};
     const resultado=(ingOp!==null&&salidas!==null)?(ingOp-salidas):null;
     if(tipo==='actual'){
-      const fecha=ultimaFechaConDatos(p.movs);
+      const fecha=formatFechaCorta_(ultimaFechaConDatos(p.movs));
       // El badge ya traía el mes (label, ej. "DICIEMBRE 2026") puesto en la línea de
       // arriba — acá se le agrega "(al DD/MM)" apenas se conoce la última fecha con
       // datos reales, para que el header diga de una vez "mes + hasta cuándo" sin
