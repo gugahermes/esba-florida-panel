@@ -1293,8 +1293,14 @@ function renderFci(data){
 // Lee una Google Sheet pública (Archivo > Compartir > "Cualquier persona con el enlace")
 // vía el endpoint CSV de gviz — funciona desde cualquier navegador, sin login ni API key.
 async function fetchSheetCSV(sheetId,gid){
-  const url=`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv${gid?'&gid='+gid:''}`;
-  const res=await fetch(url);
+  // _ts + cache:'no-store': el endpoint gviz puede quedar cacheado por el navegador o por
+  // algún proxy intermedio — sin esto, una sección podía mostrar una versión vieja de la
+  // planilla (ej. un mes de más o de menos) hasta el próximo hard refresh, sin ningún
+  // error visible. Investigado 2026-12-15 (reporte: Sede Central cortaba en OCT con datos
+  // reales hasta DIC) — no se encontró ningún rango de mes hardcodeado en el código, así
+  // que esto es la salvaguarda, no una certeza de causa.
+  const url=`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv${gid?'&gid='+gid:''}&_ts=${Date.now()}`;
+  const res=await fetch(url,{cache:'no-store'});
   if(!res.ok)throw new Error('No se pudo leer la planilla ('+res.status+')');
   const text=await res.text();
   return text.trim().split('\n').map(line=>line.slice(1,-1).split('","'));
@@ -2298,7 +2304,25 @@ async function loadSedeCentral(btn){
         porVendedorMes[vendedor][mesKey]=(porVendedorMes[vendedor][mesKey]||0)+1;
       }
     });
-    const meses=[...mesesSet].sort();
+    // Antes: meses = solo los AAAA-MM que tuvieran al menos una fila con vendedor — si un
+    // mes real no tenía ninguna inscripción atribuida a un vendedor (ej. recién empezado),
+    // esa columna directamente desaparecía de la tabla en vez de mostrarse en 0/—. Ahora
+    // se arma la secuencia completa y sin huecos desde el primer mes con datos hasta el
+    // mayor entre el último mes detectado y el mes real de hoy — así el mes en curso
+    // siempre aparece, tenga o no inscriptos todavía.
+    const mesesDetectados=[...mesesSet].sort();
+    const meses=[];
+    if(mesesDetectados.length){
+      const[anioIni,mesIni]=mesesDetectados[0].split('-').map(Number);
+      const[anioDet,mesDet]=mesesDetectados[mesesDetectados.length-1].split('-').map(Number);
+      const hoy=new Date(),anioHoy=hoy.getFullYear(),mesHoy=hoy.getMonth()+1;
+      const posterior=(anioHoy>anioDet||(anioHoy===anioDet&&mesHoy>mesDet))?{a:anioHoy,m:mesHoy}:{a:anioDet,m:mesDet};
+      let a=anioIni,m=mesIni;
+      while(a<posterior.a||(a===posterior.a&&m<=posterior.m)){
+        meses.push(a+'-'+String(m).padStart(2,'0'));
+        m++;if(m>12){m=1;a++;}
+      }
+    }
     const mesLbl=k=>{const[a,m]=k.split('-');return MES_LABELS[parseInt(m,10)-1]+' '+a;};
 
     // Tabla por oferta educativa
