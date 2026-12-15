@@ -824,17 +824,7 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
   <!-- 2026 month tabs (shown only when 2026 selected) -->
   <div id="moTabsRow" style="display:none;">
     <div style="font-size:0.68rem;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:8px;letter-spacing:0.08em;">Mes · 2026</div>
-    <div class="mo-tabs">
-      <button class="mo-tab" onclick="selectMonth('01','1JElUN05dxwGmFBvgrRrBblb33moFcl-PueVUEPKxRGs','ENE 2026')">ENE</button>
-      <button class="mo-tab" onclick="selectMonth('02','1hkGq2A7UWs1m8f7UcVGJHIdARA3g1KF59NriIizrEKo','FEB 2026')">FEB</button>
-      <button class="mo-tab" onclick="selectMonth('03','1rmk9M7lVBJfcQKmJRanFW6lNXCvJPGq7aE3pubfDRSA','MAR 2026')">MAR</button>
-      <button class="mo-tab" onclick="selectMonth('04','1MfeZV6_3rof1xzx6KJZoKzA96a8pLOVySvmK1sHKoUk','ABR 2026')">ABR</button>
-      <button class="mo-tab" onclick="selectMonth('05','1_h3F-GqFsiloqbpLyrYB6FWGYZOHIwFOqP7Tq46adI8','MAY 2026')">MAY</button>
-      <button class="mo-tab" onclick="selectMonth('06','10veTMb6VERrHmK4dJUHkLMaPTpcqm7A7NLwqEMRLt9I','JUN 2026')">JUN</button>
-      <button class="mo-tab active" onclick="selectMonth('07','13Vv10pwm_586veWBAX2ezPPA0xGyQ6IdZl2jMbrhjL8','JUL 2026')">JUL ◀ último cerrado</button>
-      <button class="mo-tab" onclick="selectMonth('08','1hohlu0wsF03GaIsYptY5cXX2m0L9hPy3fmxxq6OL9Ws','AGO 2026')">AGO</button>
-      <button class="mo-tab" onclick="selectMonth('09','1n5HYF7BJdLr85JgTPvFM0hxhqBcAlqyyawlsLk2JoUQ','SEP 2026')">SEP</button>
-    </div>
+    <div class="mo-tabs" id="moTabsInner"><!-- generado por JS desde MESES_CAJA_BOOTSTRAP, ver construirMoTabs() --></div>
   </div>
 
   <!-- Caja content area -->
@@ -1345,7 +1335,10 @@ const MESES_CAJA_BOOTSTRAP=[
   {m:'JUN',anio:2026,id:'10veTMb6VERrHmK4dJUHkLMaPTpcqm7A7NLwqEMRLt9I'},
   {m:'JUL',anio:2026,id:'13Vv10pwm_586veWBAX2ezPPA0xGyQ6IdZl2jMbrhjL8'},
   {m:'AGO',anio:2026,id:'1hohlu0wsF03GaIsYptY5cXX2m0L9hPy3fmxxq6OL9Ws'},
-  {m:'SEP',anio:2026,id:'1n5HYF7BJdLr85JgTPvFM0hxhqBcAlqyyawlsLk2JoUQ'}
+  {m:'SEP',anio:2026,id:'1n5HYF7BJdLr85JgTPvFM0hxhqBcAlqyyawlsLk2JoUQ'},
+  {m:'OCT',anio:2026,id:'1VsGURBO-G3f1y-CSMOM4qdtLQdRvhZKfddzbROodgzI'},
+  {m:'NOV',anio:2026,id:'1kUDXzTR0CStZsPrMzNLqp7pq4U-igdR__0t8BY8JWaA'},
+  {m:'DIC',anio:2026,id:'1iv1Jww9kCnDVIYfzIA0DrpXTqv0Rtr5w6WxGIuCu7xE'}
 ];
 let _mesesCajaCache=null;
 async function resolverMesesCaja(){
@@ -1610,6 +1603,48 @@ const AÑOS_CAJAS={
   });
 })();
 
+// Construye los botones de mes de moTabsInner desde MESES_CAJA_BOOTSTRAP — sumar un
+// mes nuevo es una sola línea en ese array, ya no hace falta tocar HTML ni hardcodear
+// IDs acá (corregido 2026-12-15: antes cada mes nuevo pedía agregar un <button> a mano
+// Y actualizar el default de selectYear por separado, podían desincronizarse).
+function construirMoTabs(){
+  const wrap=document.getElementById('moTabsInner');
+  wrap.innerHTML='';
+  MESES_CAJA_BOOTSTRAP.forEach(mo=>{
+    const numMes=String(MES_LABELS.indexOf(mo.m)+1).padStart(2,'0');
+    const btn=document.createElement('button');
+    btn.className='mo-tab';
+    btn.id='moTab_'+mo.m+mo.anio;
+    btn.textContent=mo.m;
+    btn.onclick=function(){selectMonth(numMes,mo.id,mo.m+' '+mo.anio,this);};
+    wrap.appendChild(btn);
+  });
+}
+// Prueba desde el mes más reciente del array hacia atrás y selecciona el primero cuya
+// planilla realmente responda (gviz CSV accesible y parseable) — reemplaza el default
+// hardcodeado (antes JUL con el ID pisado a mano, quedaba desactualizado cada mes).
+// Si ninguno carga, lo muestra tal cual sin tocar permisos/Cloudflare Access.
+async function autoSeleccionarUltimoMesCaja(){
+  const meses=MESES_CAJA_BOOTSTRAP;
+  for(let i=meses.length-1;i>=0;i--){
+    const mo=meses[i];
+    try{
+      const rows=await fetchSheetCSV(mo.id,mo.gid);
+      const d=parseCajaCSV(rows);
+      // parseCajaCSV no tira error con una planilla vacía (devuelve todo en null) — un
+      // mes "accesible" de verdad necesita además TOTAL ENTRADAS/TOTAL SALIDAS reales,
+      // no solo que el fetch responda 200. Si no, es un mes creado pero sin cargar
+      // todavía: seguir probando el anterior.
+      if(d.totalEntradas===null||d.totalSalidas===null)throw new Error('planilla sin TOTAL ENTRADAS/SALIDAS todavía');
+      const btn=document.getElementById('moTab_'+mo.m+mo.anio);
+      if(btn)btn.textContent=mo.m+' ◀ último cerrado';
+      const numMes=String(MES_LABELS.indexOf(mo.m)+1).padStart(2,'0');
+      selectMonth(numMes,mo.id,mo.m+' '+mo.anio,btn);
+      return;
+    }catch(e){continue;}
+  }
+  document.getElementById('cajaContent').innerHTML='<div class="caja-yr-panel"><h3>⚠️ Ningún mes de 2026 pudo cargarse</h3><p>Revisá permisos de las planillas o conexión.</p></div>';
+}
 function selectYear(yr){
   document.querySelectorAll('.yr-btn').forEach(b=>b.classList.remove('active'));
   const btn=document.getElementById('yrBtn'+yr);
@@ -1617,10 +1652,8 @@ function selectYear(yr){
   const moRow=document.getElementById('moTabsRow');
   if(yr==='2026'){
     moRow.style.display='block';
-    // Auto-load último mes cerrado (antes decía "current month" pero tenía MAY
-    // hardcodeado, desactualizado hace 2 meses — corregido 2026-08-08, junto con el
-    // resto del rollover de mes de esta misma revisión).
-    selectMonth('07','13Vv10pwm_586veWBAX2ezPPA0xGyQ6IdZl2jMbrhjL8','JUL 2026');
+    if(!document.getElementById('moTabsInner').children.length)construirMoTabs();
+    autoSeleccionarUltimoMesCaja();
   } else {
     moRow.style.display='none';
     const info=AÑOS_CAJAS[yr];
@@ -1729,9 +1762,12 @@ function parseCajaCSV(rows){
   };
 }
 
-async function selectMonth(mo,fileId,label){
+async function selectMonth(mo,fileId,label,btnEl){
   document.querySelectorAll('.mo-tab').forEach(t=>t.classList.remove('active'));
-  event?.target?.classList.add('active');
+  // btnEl: se pasa explícito desde construirMoTabs()/autoSeleccionarUltimoMesCaja() —
+  // el fallback a `event` queda solo por si algo externo todavía llama selectMonth()
+  // directo desde un onclick inline (ya no queda ninguno en este archivo).
+  (btnEl||(typeof event!=='undefined'?event?.target:null))?.classList.add('active');
   const content=document.getElementById('cajaContent');
   content.innerHTML='<div class="caja-loading">⏳ Cargando '+label+'...</div>';
   try{
