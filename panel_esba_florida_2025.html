@@ -47,6 +47,15 @@
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
 }
 *{margin:0;padding:0;box-sizing:border-box;}
+/* Foco visible — antes solo .sim-number tenía un estado :focus propio; todo lo
+   demás (botones, pills, ítems del sidebar, links, inputs) dependía del outline
+   default del navegador, que contra el navy del sidebar o los fondos de marca
+   puede ser casi invisible. Un solo anillo turquesa (ya es el acento de "activo"
+   en el sidebar, no un color nuevo) consistente en todo el panel, solo con
+   teclado (:focus-visible no se dispara con click de mouse). */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[role="button"]:focus-visible{
+  outline:2px solid var(--turquesa);outline-offset:2px;
+}
 body{background:var(--bg);color:var(--text-1);font-family:'Montserrat',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:var(--fs-3);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;}
 .brand-title{font-family:'Montserrat',-apple-system,BlinkMacSystemFont,sans-serif;}
 .kpi-val,.kpi-val-xl{font-family:'Montserrat',-apple-system,sans-serif;}
@@ -108,8 +117,8 @@ body{background:var(--bg);color:var(--text-1);font-family:'Montserrat',-apple-sy
 .tp-sub{display:none;}
 .topbar-right{display:flex;align-items:center;gap:10px;}
 .live-chip{display:inline-flex;align-items:center;gap:5px;background:rgba(48,209,88,0.1);border:0.5px solid rgba(48,209,88,0.25);border-radius:20px;padding:3px 10px;font-size:var(--fs-1);font-weight:500;color:var(--ok-dark);}
-.live-chip.closed{background:rgba(100,116,139,0.1);border-color:rgba(100,116,139,0.25);color:#64748b;}
-.live-chip.closed .live-dot{background:#64748b;box-shadow:none;animation:none;}
+.live-chip.closed{background:rgba(100,116,139,0.1);border-color:rgba(100,116,139,0.25);color:#666680;}
+.live-chip.closed .live-dot{background:#666680;box-shadow:none;animation:none;}
 .live-dot{width:5px;height:5px;border-radius:50%;background:var(--ok);animation:livepulse 2s infinite;}
 @keyframes livepulse{0%,100%{opacity:1}50%{opacity:.4}}
 .hbtn{background:transparent;color:var(--text-3);border:0.5px solid rgba(38,39,110,0.12);padding:5px 13px;border-radius:20px;cursor:pointer;font-size:var(--fs-2);font-weight:500;font-family:inherit;transition:all .18s var(--ease-spring);}
@@ -162,7 +171,7 @@ body{background:var(--bg);color:var(--text-1);font-family:'Montserrat',-apple-sy
    secciones que continúan una de la otra. Actual = azul/vivo, Cerrado = gris/estable. */
 .mes-block{border-radius:14px;padding:18px 20px;margin-bottom:20px;border:1px solid rgba(38,39,110,0.06);}
 .mes-block-actual{background:rgba(8,145,178,0.045);border-left:3px solid #0891b2;}
-.mes-block-cerrado{background:rgba(100,116,139,0.045);border-left:3px solid #64748b;}
+.mes-block-cerrado{background:rgba(100,116,139,0.045);border-left:3px solid #666680;}
 .mes-block-hdr{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
 .mes-block-tag{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;}
 /* minmax(0,1fr), no 1fr a secas: un track "1fr" tiene min-width:auto implícito, así que
@@ -174,7 +183,7 @@ body{background:var(--bg);color:var(--text-1);font-family:'Montserrat',-apple-sy
 .mes-blocks-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;}
 .mes-blocks-grid .mes-block{margin-bottom:0;}
 .tag-actual{color:#0891b2;}
-.tag-cerrado{color:#64748b;}
+.tag-cerrado{color:#666680;}
 
 /* ── SECTION LABELS ── */
 .section-lbl{font-size:var(--fs-1);text-transform:uppercase;letter-spacing:.1em;color:var(--text-3);font-weight:500;margin:20px 0 10px;border-left:none;padding-left:0;}
@@ -490,17 +499,17 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
   </div>
   <div class="sb-nav">
     <div class="sb-section">Directorio</div>
-    <div class="sb-item active" onclick="sbNav('sec-resumen',this)"><span class="sb-label">Resumen Ejecutivo</span></div>
-    <div class="sb-item sb-warn" onclick="sbNav('sec-sedes',this)"><span class="sb-label">Red de Sedes</span><span class="sb-badge sb-badge-alert">10<svg class="ins-icon" viewBox="0 0 24 24" style="margin-left:3px;vertical-align:-1px"><path d="M12 3L2 20h20L12 3z"/><line x1="12" y1="9" x2="12" y2="14"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span></div>
+    <div class="sb-item active" tabindex="0" role="button" onclick="sbNav('sec-resumen',this)"><span class="sb-label">Resumen Ejecutivo</span></div>
+    <div class="sb-item sb-warn" tabindex="0" role="button" onclick="sbNav('sec-sedes',this)"><span class="sb-label">Red de Sedes</span><span class="sb-badge sb-badge-alert">10<svg class="ins-icon" viewBox="0 0 24 24" style="margin-left:3px;vertical-align:-1px"><path d="M12 3L2 20h20L12 3z"/><line x1="12" y1="9" x2="12" y2="14"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span></div>
     <div class="sb-section">Financiero</div>
-    <div class="sb-item" onclick="sbNav('sec-fci',this)"><span class="sb-label">FCI</span><span class="sb-badge ok">Live</span></div>
-    <div class="sb-item" onclick="sbNav('sec-pl26',this)"><span class="sb-label">P&L 2026</span></div>
-    <div class="sb-item" onclick="sbNav('sec-caja',this)"><span class="sb-label">Caja Diaria</span></div>
-    <div class="sb-item" onclick="sbNav('sec-financiero',this)"><span class="sb-label">Cierre 2025</span></div>
+    <div class="sb-item" tabindex="0" role="button" onclick="sbNav('sec-fci',this)"><span class="sb-label">FCI</span><span class="sb-badge ok">Live</span></div>
+    <div class="sb-item" tabindex="0" role="button" onclick="sbNav('sec-pl26',this)"><span class="sb-label">P&L 2026</span></div>
+    <div class="sb-item" tabindex="0" role="button" onclick="sbNav('sec-caja',this)"><span class="sb-label">Caja Diaria</span></div>
+    <div class="sb-item" tabindex="0" role="button" onclick="sbNav('sec-financiero',this)"><span class="sb-label">Cierre 2025</span></div>
     <div class="sb-section">Operativo</div>
-    <div class="sb-item" onclick="sbNav('sec-central',this)"><span class="sb-label">Sede Central</span></div>
-    <div class="sb-item" onclick="sbNav('sec-publicidad',this)"><span class="sb-label">Marketing y Ventas</span></div>
-    <div class="sb-item" onclick="sbNav('sec-simulador',this)"><span class="sb-label">Simulador</span></div>
+    <div class="sb-item" tabindex="0" role="button" onclick="sbNav('sec-central',this)"><span class="sb-label">Sede Central</span></div>
+    <div class="sb-item" tabindex="0" role="button" onclick="sbNav('sec-publicidad',this)"><span class="sb-label">Marketing y Ventas</span></div>
+    <div class="sb-item" tabindex="0" role="button" onclick="sbNav('sec-simulador',this)"><span class="sb-label">Simulador</span></div>
   </div>
   <div class="sb-footer">
     <div class="sb-upd-lbl">Última actualización</div>
@@ -563,7 +572,7 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
         <div style="font-size:0.63rem;color:rgba(255,255,255,0.5);margin-top:2px;">FCI + todas las secciones vía Claude</div>
       </button>
     </div>
-    <p style="font-size:0.68rem;color:#94a3b8;">Los botones con "Pedirle a Claude" envían un mensaje automático al chat de Cowork. FCI se actualiza directamente desde Google Sheets.</p>
+    <p style="font-size:0.68rem;color:var(--text-2);">Los botones con "Pedirle a Claude" envían un mensaje automático al chat de Cowork. FCI se actualiza directamente desde Google Sheets.</p>
     <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">Cerrar</button>
   </div>
 </div>
@@ -869,7 +878,7 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
 
   <!-- 2026 month tabs (shown only when 2026 selected) -->
   <div id="moTabsRow" style="display:none;">
-    <div style="font-size:0.68rem;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:8px;letter-spacing:0.08em;">Mes · 2026</div>
+    <div style="font-size:0.68rem;font-weight:700;color:var(--text-2);text-transform:uppercase;margin-bottom:8px;letter-spacing:0.08em;">Mes · 2026</div>
     <div class="mo-tabs" id="moTabsInner"><!-- generado por JS desde MESES_CAJA_BOOTSTRAP, ver construirMoTabs() --></div>
   </div>
 
@@ -1128,8 +1137,8 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
     <div class="reach-sim-title">📡 Estimador de alcance · CPM live Meta Ads</div>
     <div class="reach-sim-inputs">
       <div><label>Presupuesto mensual (ARS)</label><input type="number" id="simBudget" value="2845833" oninput="updateReachSim()"></div>
-      <div><label>CPM objetivo (ARS) <span style="color:#94a3b8;font-size:0.6rem;">Real: $2.085 (30 días, 7 cuentas)</span></label><input type="number" id="simCPM" value="2085" oninput="updateReachSim()"></div>
-      <div><label>CTR estimado (%) <span style="color:#94a3b8;font-size:0.6rem;">2–5% para WhatsApp</span></label><input type="number" id="simCTR" value="2.5" step="0.1" min="0.1" max="20" oninput="updateReachSim()"></div>
+      <div><label>CPM objetivo (ARS) <span style="color:var(--text-2);font-size:0.6rem;">Real: $2.085 (30 días, 7 cuentas)</span></label><input type="number" id="simCPM" value="2085" oninput="updateReachSim()"></div>
+      <div><label>CTR estimado (%) <span style="color:var(--text-2);font-size:0.6rem;">2–5% para WhatsApp</span></label><input type="number" id="simCTR" value="2.5" step="0.1" min="0.1" max="20" oninput="updateReachSim()"></div>
     </div>
     <div class="kpi-grid-4" id="reachSimOutput"></div>
     <div class="reach-hint">CPM precargado con el real de los últimos 30 días (7 cuentas) — editalo a mano si querés simular otro escenario. Frecuencia asumida: 1.6x (promedio histórico campañas activas).</div>
@@ -1210,6 +1219,15 @@ function toggleSidebar(force){
   ov.classList.toggle('open',open);
   if(btn)btn.setAttribute('aria-expanded',String(open));
 }
+// Los ítems del sidebar son <div onclick>, no <button>/<a> — antes no se podían
+// alcanzar con Tab ni activar con teclado (accesibilidad real, no cosmética: es
+// la navegación principal del panel). tabindex="0"+role="button" ya se agregó en
+// el HTML; acá el Enter/Espacio dispara el mismo onclick, delegado una sola vez.
+document.querySelectorAll('.sb-item[role="button"]').forEach(item=>{
+  item.addEventListener('keydown', e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();item.click();}
+  });
+});
 function sbNav(id, el){
   // Cierra el drawer mobile al elegir una sección — en escritorio no hace nada
   // (el sidebar nunca tiene la clase "open" ahí).
@@ -1269,7 +1287,7 @@ const fn=n=>n===null||n===undefined?'—':n.toLocaleString('es-AR');
 const rc=r=>r>=0.85?'bar-g':r>=0.70?'bar-y':'bar-r';
 const tc=r=>r>=0.85?'tag-g':r>=0.70?'tag-y':'tag-r';
 Chart.defaults.font.family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
-Chart.defaults.font.size=11;Chart.defaults.color='#64748b';
+Chart.defaults.font.size=11;Chart.defaults.color='#666680';
 const gc='#f1f5f9',bc='#e2e8f0';
 
 // ════════════ FCI ════════════
@@ -1319,7 +1337,7 @@ function renderFci(data){
     return {label:d+'/'+String(m).padStart(2,'0'),mes:m};
   };
   const MESES_ES_FCI_=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Set','Oct','Nov','Dic'];
-  fciChart=new Chart(document.getElementById('chartFCI'),{type:'line',data:{labels:valuations.map(v=>normalizarFechaFCI_(v[0]).label),datasets:[{label:'Saldo FCI',data:valuations.map(v=>v[1]/1e6),borderColor:'#26276E',backgroundColor:'rgba(38,39,110,0.08)',fill:true,tension:0.35,borderWidth:2.5,pointRadius:3,pointBackgroundColor:'#26276E',pointBorderColor:'#fff',pointBorderWidth:1.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+ctx.parsed.y.toFixed(1)+'M'}}},scales:{x:{grid:{color:gc},border:{color:bc},ticks:{maxRotation:45,font:{size:10}}},y:{grid:{color:gc},border:{color:bc},ticks:{callback:v=>'$'+v+'M'},title:{display:true,text:'Millones ARS',color:'#94a3b8',font:{size:10}}}}}});
+  fciChart=new Chart(document.getElementById('chartFCI'),{type:'line',data:{labels:valuations.map(v=>normalizarFechaFCI_(v[0]).label),datasets:[{label:'Saldo FCI',data:valuations.map(v=>v[1]/1e6),borderColor:'#26276E',backgroundColor:'rgba(38,39,110,0.08)',fill:true,tension:0.35,borderWidth:2.5,pointRadius:3,pointBackgroundColor:'#26276E',pointBorderColor:'#fff',pointBorderWidth:1.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+ctx.parsed.y.toFixed(1)+'M'}}},scales:{x:{grid:{color:gc},border:{color:bc},ticks:{maxRotation:45,font:{size:10}}},y:{grid:{color:gc},border:{color:bc},ticks:{callback:v=>'$'+v+'M'},title:{display:true,text:'Millones ARS',color:'#666680',font:{size:10}}}}}});
   // Rango de fechas dinámico — antes "Feb–Jun" (subtítulo de sección) y "Feb–May"
   // (card-note del gráfico) estaban hardcodeados por separado y podían desincronizarse.
   // Se calcula una sola vez desde el último dato real y alimenta los 3 lugares que antes
@@ -1895,12 +1913,12 @@ function renderCaja(d,label,fileId){
       <div class="bank-card"><div class="bank-card-lbl">Mercado Pago</div><div class="bank-card-val o">${fm(d.mp)}</div></div>
     </div>`;
   if(d.movs&&d.movs.length>0){
-    html+=`<div style="font-size:0.66rem;font-weight:700;color:#64748b;text-transform:uppercase;margin:12px 0 6px;letter-spacing:0.07em;">Movimientos del mes (${d.movs.length} registros)</div>
+    html+=`<div style="font-size:0.66rem;font-weight:700;color:var(--text-2);text-transform:uppercase;margin:12px 0 6px;letter-spacing:0.07em;">Movimientos del mes (${d.movs.length} registros)</div>
     <div class="caja-tbl-wrap"><table>
       <thead><tr><th>Fecha</th><th>Entrada</th><th>Cuenta</th><th class="tr" style="color:#16a34a">Importe ▲</th><th>Salida</th><th class="tr" style="color:#dc2626">Importe ▼</th></tr></thead>
       <tbody>`;
     d.movs.forEach(m=>{
-      html+=`<tr><td style="color:#94a3b8;font-size:0.72rem">${m.fecha}</td><td>${m.entDesc}</td><td style="color:#94a3b8;font-size:0.72rem">${m.entCuenta}</td><td class="tr num-p">${m.entImporte?fm(m.entImporte):'—'}</td><td>${m.salDesc}</td><td class="tr num-n">${m.salImporte?fm(m.salImporte):'—'}</td></tr>`;
+      html+=`<tr><td style="color:var(--text-2);font-size:0.72rem">${m.fecha}</td><td>${m.entDesc}</td><td style="color:var(--text-2);font-size:0.72rem">${m.entCuenta}</td><td class="tr num-p">${m.entImporte?fm(m.entImporte):'—'}</td><td>${m.salDesc}</td><td class="tr num-n">${m.salImporte?fm(m.salImporte):'—'}</td></tr>`;
     });
     html+=`</tbody></table></div>`;
   }
@@ -2482,7 +2500,7 @@ loadSedeCentral();
     h+=`<tr><td class="tc bold">#${i+1}</td><td class="bold">${s.n}</td><td class="tr num-o">$${s.cpi.toLocaleString('es-AR')}</td><td class="tc">${s.insc}</td><td><div class="bar-wrap" style="min-width:120px;height:7px;"><div class="bar-fill ${bC}" style="width:${Math.max(8,pct)}%"></div></div></td><td class="tc"><span class="tag ${tC}">${tT}</span></td></tr>`;
   });
   const avgC=Math.round(SEDES_CPI_MAR26.reduce((a,s)=>a+s.cpi,0)/SEDES_CPI_MAR26.length);
-  h+=`</tbody><tfoot><tr><td colspan="2">PROMEDIO</td><td class="tr num-o">$${avgC.toLocaleString('es-AR')}</td><td class="tc">${SEDES_CPI_MAR26.reduce((a,s)=>a+s.insc,0)}</td><td></td><td class="tc" style="color:#94a3b8;font-size:0.66rem">MAR 2026</td></tr></tfoot>`;
+  h+=`</tbody><tfoot><tr><td colspan="2">PROMEDIO</td><td class="tr num-o">$${avgC.toLocaleString('es-AR')}</td><td class="tc">${SEDES_CPI_MAR26.reduce((a,s)=>a+s.insc,0)}</td><td></td><td class="tc" style="color:var(--text-2);font-size:0.66rem">MAR 2026</td></tr></tfoot>`;
   t.innerHTML=h;
 })();
 
@@ -2560,7 +2578,7 @@ function renderPL26(months){
     {label:'Ingresos',data:ing,backgroundColor:'rgba(38,39,110,0.75)',borderColor:'#26276E',borderWidth:1,borderRadius:4,order:2},
     {label:'Egresos',data:egr,backgroundColor:'rgba(191,4,17,0.65)',borderColor:'#BF0411',borderWidth:1,borderRadius:4,order:2},
     {label:'Resultado',data:res,type:'line',borderColor:'#10b981',backgroundColor:'transparent',borderWidth:2.5,pointRadius:6,pointBackgroundColor:res.map(v=>v>=0?'#10b981':'#dc2626'),pointBorderColor:'#fff',pointBorderWidth:2,fill:false,tension:0.35,order:1,yAxisID:'y2'}
-  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{padding:12,usePointStyle:true}}},scales:{x:{grid:{color:gc},border:{color:bc}},y:{grid:{color:gc},border:{color:bc},ticks:{callback:v=>'$'+v+'M'},title:{display:true,text:'M ARS',color:'#94a3b8',font:{size:10}}},y2:{position:'right',grid:{display:false},border:{color:bc},ticks:{callback:v=>(v>=0?'+':'')+v+'M',color:'#10b981'}}}}});
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{padding:12,usePointStyle:true}}},scales:{x:{grid:{color:gc},border:{color:bc}},y:{grid:{color:gc},border:{color:bc},ticks:{callback:v=>'$'+v+'M'},title:{display:true,text:'M ARS',color:'#666680',font:{size:10}}},y2:{position:'right',grid:{display:false},border:{color:bc},ticks:{callback:v=>(v>=0?'+':'')+v+'M',color:'#10b981'}}}}});
 
   if(chartIng26)chartIng26.destroy();
   const ingColors=['rgba(38,39,110,0.82)','rgba(105,127,165,0.82)','rgba(95,189,211,0.82)','rgba(200,130,182,0.82)','rgba(148,163,184,0.7)'];
@@ -2596,7 +2614,7 @@ function renderPL26(months){
     <td class="tr num-i">$${(ti/1e6).toFixed(1)}M</td>
     <td class="tr num-g">$${(te/1e6).toFixed(1)}M</td>
     <td class="tr ${tr2>=0?'num-p':'num-n'}">${tr2>=0?'+':'-'}$${Math.abs(tr2/1e6).toFixed(1)}M</td>
-    <td colspan="6" class="tr" style="color:#94a3b8;font-size:0.66rem">Ex-Empresas: ${((tr2-tEmpresas)>=0?'+':'')+'$'+((tr2-tEmpresas)/1e6).toFixed(1)}M</td>
+    <td colspan="6" class="tr" style="color:var(--text-2);font-size:0.66rem">Ex-Empresas: ${((tr2-tEmpresas)>=0?'+':'')+'$'+((tr2-tEmpresas)/1e6).toFixed(1)}M</td>
   </tr></tfoot>`;
   t.innerHTML=h;
 
