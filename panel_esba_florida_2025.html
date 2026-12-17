@@ -771,6 +771,19 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
   </details>
 </div>
 
+<div class="tbl-card" style="margin-top:14px;">
+  <div class="tbl-hdr">
+    <div class="tbl-title">Altas ciclo 2027 <span class="card-note" id="altas2027MesNote">cargando...</span></div>
+    <div class="tbl-note">Formularios recibidos (Subsede_*_27 / CAD_*_27) vs. altas ya procesadas (Resumen de Altas 2027) · por sede</div>
+  </div>
+  <div id="altas2027Extremes" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;"></div>
+  <details>
+    <summary style="cursor:pointer;font-weight:700;color:var(--azul);">Ver todas las sedes →</summary>
+    <div class="tbl-wrap" style="margin-top:10px;"><table id="tableAltas2027"></table></div>
+  </details>
+  <div style="font-size:0.72rem;color:var(--text-3);margin-top:10px;" id="altas2027Footnote"></div>
+</div>
+
 <!-- DRIVE ACCESS CARDS -->
 <details style="margin-top:20px;">
   <summary style="cursor:pointer;font-weight:700;color:var(--azul);"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg> Acceso a planillas (uso interno) →</summary>
@@ -1038,6 +1051,14 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
     <button class="refresh-btn" onclick="loadSedeCentral(this)" title="Recargar inscripciones de Sede Central desde el formulario"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 3v6h-6"/></svg> Actualizar Sede Central</button>
   </div>
 </div>
+
+<div style="font-size:0.68rem;font-weight:700;color:#0891b2;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;">Alumnos de Bachillerato · Olivos</div>
+<div class="kpi-grid-3" style="margin-bottom:14px;">
+  <div class="kpi b"><div class="kpi-lbl">Padrón Bachillerato</div><div class="kpi-val" id="bachPadron">—</div><div class="kpi-sub" id="bachPadronSub">Cargando...</div></div>
+  <div class="kpi g"><div class="kpi-lbl" id="bachActivoLbl">Activos · últimos 2 meses</div><div class="kpi-val pos" id="bachActivos">—</div><div class="kpi-sub" id="bachActivosSub">Cargando...</div></div>
+  <div class="kpi s"><div class="kpi-lbl">Pagó el mes en curso</div><div class="kpi-val" id="bachMesActual">—</div><div class="kpi-sub" id="bachMesActualSub">Cargando...</div></div>
+</div>
+<div id="bachAlertWrap" style="margin-bottom:14px;"></div>
 
 <div class="row col2" style="margin-bottom:14px;">
   <div class="tbl-card">
@@ -1451,6 +1472,40 @@ async function fetchSheetCSV(sheetId,gid){
   const text=await res.text();
   return text.trim().split('\n').map(line=>line.slice(1,-1).split('","'));
 }
+// ════════════ GVIZ genérico (sheet= por nombre + tq= con columnas específicas) ════════════
+// fetchSheetCSV de arriba no soporta pestaña por nombre ni tq=, y su parser (split('","'))
+// se rompe si una celda trae una coma adentro — acá se pide siempre un subconjunto
+// explícito de columnas (nunca nombre/cel/email de alumnos) y se parsea con un parser
+// CSV de verdad (maneja comillas y comas dentro de campo), no con split.
+function parseCSVReal_(text){
+  const rows=[];let row=[],field='',inQ=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(inQ){
+      if(c==='"'){if(text[i+1]==='"'){field+='"';i++;}else inQ=false;}
+      else field+=c;
+    }else{
+      if(c==='"')inQ=true;
+      else if(c===','){row.push(field);field='';}
+      else if(c==='\r'){/*skip*/}
+      else if(c==='\n'){row.push(field);rows.push(row);row=[];field='';}
+      else field+=c;
+    }
+  }
+  if(field.length||row.length){row.push(field);rows.push(row);}
+  return rows;
+}
+async function gvizQuery_(sheetId,tq,sheet){
+  const p=new URLSearchParams({tqx:'out:csv',_ts:Date.now()});
+  if(sheet)p.set('sheet',sheet);
+  if(tq)p.set('tq',tq);
+  const res=await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?${p}`,{cache:'no-store'});
+  const text=await res.text();
+  if(text.trim().startsWith('{'))throw new Error('gviz_error');
+  return parseCSVReal_(text);
+}
+function colLetter_(n){let s='';while(n>0){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;}
+function colRange_(a,b){const out=[];for(let i=a;i<=b;i++)out.push(colLetter_(i));return out;}
 function parseARSCell(s){
   if(!s)return null;
   const v=parseFloat(s.replace(/[^0-9,.-]/g,'').replace(/\./g,'').replace(',','.'));
@@ -2432,6 +2487,143 @@ async function loadSedes26(btn){
 }
 loadSedes26();
 
+// ════════════ ALTAS CICLO 2027 (por sede) ════════════
+// Fase 2 del pedido 2026-12-17: cruza altas ya procesadas (pestañas de "Resumen de
+// Altas 2027") contra formularios recibidos (Subsede_*_27 / CAD_*_27). IDs confirmados
+// por lectura directa del gviz público (el conector de Drive pedía reautenticación).
+// Subsede_Vacia_27 queda afuera a propósito — parece una copia de Barrionorte (ver
+// aviso a administración en el reporte), no se muestra ni se suma acá.
+const ALTAS2027_SHEET_ID='1Pu3cEYFnU60zl7ueWu4jeL96FTJCQkNIRp_hP4YYmps';
+const ALTAS2027_SEDES=[
+  {n:'Barrio Norte',tab:'Barrionorte',rawId:'1I93Mfkc4eBqKZKqDeypoOia_wUSR0RULA7ljgi7bk7k'},
+  {n:'Santa Fe',tab:'Santafe',rawId:'1A_ydh6QpgL-9pbsnsBIc3Vhc8tJLiXvO2S41u_PqQ_E'},
+  {n:'Escobar',tab:'Escobar',rawId:'1VZCybuEDBwQWgwdxm0_fhPjzdiAh-fI26nKCIPFyd24'},
+  {n:'Mar del Plata',tab:'Mardel',rawId:'1G3GwoySIB_fSbbHN_j1pb4Zac4H8F706koG2Ks-BigI'},
+  {n:'San Isidro',tab:'Sanisidro',rawId:'1Zv2NLi634iE80EjCplbWxHzJ9Z2VUKF_ZfoX4q1erco'},
+  {n:'San Miguel',tab:'Sanmiguel',rawId:'1JI0u48LTSOAmC4DBWoy3pFCjRfiKQJs3Luebg5PYoLo'},
+  {n:'Virtual',tab:'Virtual',rawId:'18xdsK4nUnR6TTL1iEYzkNbaOBB8WTONAJXidSY85ERU'},
+  {n:'Pilar',tab:'Pilar',rawId:'1SbVs0_btupCqytEjF0O4u75Iric7SVj7sWLf29NI048'},
+  {n:'Concepción',tab:'Concepcion',rawId:'1t82s_mJOgGNpuisjK4zsAem_pKVcEeDtc9yTNOctXTY'},
+  {n:'Lanús',tab:'Lanus',rawId:'12F4MFkA6cySuPPcIRFLSVk42V7_YtvLeKe7jJ_len44'},
+  {n:'CEYFE',tab:'CEYFE',rawId:'1MuFr6hH7MAamG-9-1qvlIlxM0yEzUj3Ym9FCGjhAoWQ'},
+  {n:'CAD Venado Tuerto',tab:'CAD Venado Tuerto',rawId:'1euPqPAyl6vGX0xY5soDTDmBukAQhD0HP7_JtOmsQydo'},
+  {n:'Olivos',tab:'Olivos',rawId:null},
+  {n:'Potenciar',tab:'POTENCIAR',rawId:'1z5ZZb-WOhu75XRVmUJsSoLrDYJgQXOpeiuMaoUWCNnM'},
+  {n:'Paraná',tab:'Parana',rawId:null},
+  {n:'CAD Córdoba',tab:'CAD Cordoba',rawId:null},
+  {n:'CAD San Luis',tab:'CAD San Luis',rawId:null},
+  {n:'Rosario',tab:'Rosario',rawId:null},
+  {n:'Capitanes',tab:'Capitanes',rawId:null}
+];
+// Cada pestaña tiene 2 filas de encabezado, pero gviz solo se salta la primera — la
+// segunda (con los títulos de columna) se cuela como un falso dato de fila: columna A
+// vacía y columna J ("Mes Inicio") con el texto literal "Mes Inicio". La columna A,
+// además, trae una fórmula de numeración arrastrada muy por debajo de la última fila
+// real (ej. Barrionorte llega hasta "147" sin ningún dato real), así que tampoco sirve
+// sola para contar filas. La regla estable: fila real = columna A es un número Y
+// columna J no está vacía — eso excluye el encabezado colado (A vacía) y el relleno de
+// la fórmula (J vacía), sin depender de ninguna posición ni fecha fija.
+async function leerAltasProcesadas_(tab){
+  let rows;
+  try{ rows=await gvizQuery_(ALTAS2027_SHEET_ID,'select A,C,J limit 400',tab); }
+  catch(e){ return{estado:'broken'}; }
+  if(!rows.length||(rows[0][0]||'').trim()==='#REF!')return{estado:'broken'};
+  const reales=rows.filter(r=>/^\d+$/.test((r[0]||'').trim())&&(r[2]||'').trim()!=='');
+  if(!reales.length)return{estado:'vacia'};
+  const conDNI=reales.filter(r=>(r[1]||'').trim()!=='').length;
+  return{estado:'ok',total:reales.length,conDNI,sinDNI:reales.length-conDNI,mesInicio:(reales[0][2]||'').trim()};
+}
+async function leerFormulariosRecibidos_(rawId){
+  if(!rawId)return null;
+  try{
+    const rows=await gvizQuery_(rawId,'select count(A) where A is not null');
+    const n=parseInt((rows[1]&&rows[1][0]||'').replace(/[^\d]/g,''),10);
+    return isNaN(n)?0:n;
+  }catch(e){ return null; }
+}
+function miniAltasCard_(titulo,valor,detalle,color){
+  return `<div style="flex:1;min-width:170px;padding:10px 14px;border-radius:10px;background:${color.bg};border-left:3px solid ${color.border};">
+    <div style="font-size:0.62rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:${color.border};">${titulo}</div>
+    <div style="font-weight:700;font-size:0.82rem;margin-top:2px;">${valor}</div>
+    <div style="font-size:0.72rem;color:var(--text-3);">${detalle}</div>
+  </div>`;
+}
+async function loadAltas2027(){
+  const tEl=document.getElementById('tableAltas2027');
+  const extEl=document.getElementById('altas2027Extremes');
+  const footEl=document.getElementById('altas2027Footnote');
+  const mesEl=document.getElementById('altas2027MesNote');
+  if(!tEl)return;
+  try{
+    const resultados=await Promise.all(ALTAS2027_SEDES.map(async s=>{
+      const[proc,raw]=await Promise.all([leerAltasProcesadas_(s.tab),leerFormulariosRecibidos_(s.rawId)]);
+      return{...s,proc,raw};
+    }));
+    if(mesEl){
+      const conMes=resultados.find(r=>r.proc.estado==='ok'&&r.proc.mesInicio);
+      mesEl.textContent=conMes?conMes.proc.mesInicio:'en carga';
+    }
+
+    let sumaProcesadas=0;
+    resultados.forEach(r=>{if(r.proc.estado==='ok')sumaProcesadas+=r.proc.total;});
+
+    const conSeveridad=resultados.map(r=>{
+      let sev=0,texto='';
+      if(r.proc.estado==='ok'&&r.raw!=null){
+        const pend=Math.max(0,r.raw-r.proc.total);
+        sev=pend;texto=`${pend} formulario(s) sin procesar`;
+      }else if(r.proc.estado==='broken'&&r.raw!=null){
+        sev=r.raw;texto=`${r.raw} formularios recibidos, sin procesar (pestaña rota)`;
+      }
+      return{...r,sev,texto};
+    }).filter(r=>r.sev>0).sort((a,b)=>b.sev-a.sev).slice(0,3);
+    if(extEl){
+      const colores=[{bg:'rgba(239,68,68,0.08)',border:'#dc2626'},{bg:'rgba(217,119,6,0.08)',border:'#d97706'},{bg:'rgba(217,119,6,0.06)',border:'#d97706'}];
+      extEl.innerHTML=conSeveridad.length?conSeveridad.map((r,i)=>miniAltasCard_('Backlog de carga',r.n,r.texto,colores[i]||colores[2])).join(''):'<div style="font-size:0.72rem;color:var(--text-3);">Sin backlogs de carga pendientes.</div>';
+    }
+
+    let h=`<thead><tr><th>Sede</th><th class="tr">Formularios recibidos</th><th class="tr">Altas procesadas</th><th>Estado</th></tr></thead><tbody>`;
+    resultados.forEach(r=>{
+      const recibidos=r.raw==null?'—':r.raw.toLocaleString('es-AR');
+      let procCel,estadoCel;
+      if(r.proc.estado==='broken'){
+        procCel='sin datos';
+        estadoCel='<span class="tag" style="background:rgba(239,68,68,0.1);color:#dc2626;">Pestaña rota</span>';
+      }else if(r.proc.estado==='vacia'){
+        procCel='sin datos';
+        estadoCel='<span class="tag" style="background:rgba(148,163,184,0.15);color:#64748b;">Sin cargar</span>';
+      }else{
+        procCel=r.proc.total.toLocaleString('es-AR')+(r.proc.sinDNI?` <span style="color:var(--text-3);font-weight:400;">(${r.proc.sinDNI} sin DNI)</span>`:'');
+        if(r.raw!=null){
+          const pend=Math.max(0,r.raw-r.proc.total);
+          estadoCel=pend>0?`<span class="tag" style="background:rgba(217,119,6,0.1);color:#d97706;">${pend} pendientes</span>`:'<span class="tag" style="background:rgba(28,122,58,0.1);color:#1c7a3a;">Al día</span>';
+        }else{
+          estadoCel='—';
+        }
+      }
+      h+=`<tr><td class="bold">${r.n}</td><td class="tr">${recibidos}</td><td class="tr">${procCel}</td><td>${estadoCel}</td></tr>`;
+    });
+    h+=`</tbody><tfoot><tr><td>TOTAL procesadas</td><td class="tr">—</td><td class="tr bold">${sumaProcesadas.toLocaleString('es-AR')}</td><td></td></tr></tfoot>`;
+    tEl.innerHTML=h;
+
+    if(footEl){
+      let txt=`Excluye Subsede_Vacia_27 (ver aviso a administración). "Altas procesadas" cuenta toda fila real de la sede aunque le falte el DNI; "Formularios recibidos" es el total de envíos del formulario de inscripción de esa sede, todavía sin procesar.`;
+      try{
+        const pf=await gvizQuery_(ALTAS2027_SHEET_ID,'select sum(F) where A is not null','Principal');
+        const sumaPrincipal=parseInt((pf[1]&&pf[1][0]||'').replace(/[^\d-]/g,''),10);
+        if(!isNaN(sumaPrincipal)&&sumaPrincipal!==sumaProcesadas){
+          txt+=` La pestaña "Principal" muestra ${sumaPrincipal} — no coincide con el total de arriba, puede no estar actualizada en vivo.`;
+        }
+      }catch(e){}
+      footEl.textContent=txt;
+    }
+  }catch(e){
+    if(tEl)tEl.innerHTML='<tbody><tr><td>Sin conexión</td></tr></tbody>';
+    if(extEl)extEl.innerHTML='';
+  }
+}
+loadAltas2027();
+
 // ════════════ SEDE CENTRAL (OLIVOS) · formulario de inscripciones en vivo ════════════
 // Fuente: formulario, no una planilla pre-armada — A=Marca temporal B=Apellido y
 // nombre C=DNI D=Corresponiente a: (oferta) E=Quien inscribió. Las columnas G en
@@ -2541,6 +2733,84 @@ async function loadSedeCentral(btn){
   if(btn){btn.disabled=false;btn.innerHTML='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 3v6h-6"/></svg> Actualizar Sede Central';}
 }
 loadSedeCentral();
+
+// ════════════ ALUMNOS DE BACHILLERATO · OLIVOS ════════════
+// Fase 2 del pedido 2026-12-17. Criterio de "activo" aprobado: pagó alguna cuota
+// (Monto>0) en los últimos 2 meses completos, contando el mes en curso, leído de la
+// FECHA real de pago — nunca por posición de columna (la grilla de cuotas no tiene
+// encabezado de mes, son pares Monto/Fecha repetidos sin año en la fecha). Año
+// faltante en fechas tipo "26/jun": se toma el año más reciente que no sea posterior
+// a hoy. No se usa Plan ni Materia para decidir "activo" (49% del padrón sin plan
+// válido, 44% con #N/A en materia) — Plan solo se usa para el % sin clasificar, como
+// alerta de calidad de datos. El select de abajo solo pide B (DNI, para contar una vez
+// por alumno) y E (Plan) además de los pares Monto/Fecha — nunca nombre/cel/email.
+const BACHILLERATO_SHEET_ID='1_OCqFHRwPXnWcVObBEGs7dy0WxF4H675JOmb_s3FQDY';
+const BACH_PLANES_VALIDOS=['Intensivo','Intensivo Anual','Plan 6794','Regular'];
+function parseFechaCuota_(s,hoy){
+  if(!s)return null;
+  const m=String(s).trim().match(/^(\d{1,2})[-\/\s]([a-zA-Zñ]{3,})\.?$/);
+  if(!m)return null;
+  const idx=MES_LABELS.indexOf(m[2].slice(0,3).toUpperCase());
+  if(idx===-1)return null;
+  const dia=parseInt(m[1],10);
+  let d=new Date(hoy.getFullYear(),idx,dia);
+  if(d.getTime()>hoy.getTime())d=new Date(hoy.getFullYear()-1,idx,dia);
+  return d;
+}
+async function loadBachOlivos(){
+  const elPadron=document.getElementById('bachPadron'),elPadronSub=document.getElementById('bachPadronSub');
+  const elActivos=document.getElementById('bachActivos'),elActivosSub=document.getElementById('bachActivosSub'),elActivosLbl=document.getElementById('bachActivoLbl');
+  const elMesAct=document.getElementById('bachMesActual'),elMesActSub=document.getElementById('bachMesActualSub');
+  const elAlert=document.getElementById('bachAlertWrap');
+  if(!elPadron)return;
+  try{
+    // B=DNI, E=Plan, K..BF y BH..BM=pares Monto/Fecha (se salta BG a propósito: es una
+    // columna vacía sin relación que desalinearía los pares si se incluyera).
+    const cols=['B','E',...colRange_(11,58),...colRange_(60,65)];
+    const rows=await gvizQuery_(BACHILLERATO_SHEET_ID,`select ${cols.join(',')} where B is not null`,'Bachillerato');
+    const hoy=new Date();
+    const inicioMesActual=new Date(hoy.getFullYear(),hoy.getMonth(),1);
+    const inicioMesAnterior=new Date(hoy.getFullYear(),hoy.getMonth()-1,1);
+    const porDNI=new Map();
+    rows.forEach(r=>{
+      const dni=(r[0]||'').trim();if(!dni)return;
+      const plan=(r[1]||'').trim();
+      let maxFecha=null;
+      for(let i=2;i<r.length;i+=2){
+        const monto=parseARSCell(r[i]);
+        if(!monto||monto<=0)continue;
+        const f=parseFechaCuota_(r[i+1],hoy);
+        if(!f)continue;
+        if(!maxFecha||f>maxFecha)maxFecha=f;
+      }
+      const prev=porDNI.get(dni);
+      if(!prev)porDNI.set(dni,{plan,maxFecha});
+      else if(maxFecha&&(!prev.maxFecha||maxFecha>prev.maxFecha))prev.maxFecha=maxFecha;
+    });
+    const padron=porDNI.size;
+    let activos=0,mesActual=0,sinPlan=0;
+    porDNI.forEach(v=>{
+      if(v.maxFecha&&v.maxFecha>=inicioMesAnterior)activos++;
+      if(v.maxFecha&&v.maxFecha>=inicioMesActual)mesActual++;
+      if(!BACH_PLANES_VALIDOS.includes(v.plan))sinPlan++;
+    });
+    elPadron.textContent=padron.toLocaleString('es-AR');
+    elPadronSub.textContent='DNI únicos con ficha cargada';
+    elActivos.textContent=activos.toLocaleString('es-AR');
+    elActivosSub.textContent=padron?Math.round(activos/padron*100)+'% del padrón':'—';
+    if(elActivosLbl)elActivosLbl.textContent=`Activos · pagó ${MES_LABELS_FULL[inicioMesAnterior.getMonth()]}–${MES_LABELS_FULL[hoy.getMonth()]} ${hoy.getFullYear()}`;
+    elMesAct.textContent=mesActual.toLocaleString('es-AR');
+    elMesActSub.textContent=`Mes en curso · ${MES_LABELS_FULL[hoy.getMonth()]} ${hoy.getFullYear()}`;
+    if(elAlert){
+      const pct=padron?Math.round(sinPlan/padron*100):0;
+      elAlert.innerHTML=pct>0?`<div class="alert ora"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6M8 17l-2 2a3 3 0 01-4-4l4-4a3 3 0 014 0M16 7l2-2a3 3 0 014 4l-4 4a3 3 0 01-4 0"/></svg> <strong>Calidad de datos:</strong> ${pct}% del padrón (${sinPlan} de ${padron}) no tiene un plan válido cargado (Intensivo / Intensivo Anual / Plan 6794 / Regular) — por eso no se desglosa por plan.</div>`:'';
+    }
+  }catch(e){
+    [elPadron,elActivos,elMesAct].forEach(el=>{if(el)el.textContent='—';});
+    [elPadronSub,elActivosSub,elMesActSub].forEach(el=>{if(el)el.textContent='Sin conexión';});
+  }
+}
+loadBachOlivos();
 
 // ════════════ TABLE CURSOS ════════════
 (()=>{
@@ -2967,8 +3237,10 @@ async function refreshAll(btn){
     refreshCaja(),
     loadPL26(),
     loadSedes26(),
+    loadAltas2027(),
     loadResumenEjecutivo(),
-    loadSedeCentral()
+    loadSedeCentral(),
+    loadBachOlivos()
   ]);
   const ahora=new Date();
   const sbUpd=document.getElementById('sbUpdVal');
