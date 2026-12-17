@@ -1310,6 +1310,62 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
 </div>
 </div>
 
+<div class="sec-divider"></div>
+<!-- ════════════════════════ FUENTES DE DATOS ════════ -->
+<div id="sec-fuentes" style="scroll-margin-top:90px;">
+<div class="sec-top">
+  <div class="sec-top-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg></div>
+  <div class="sec-top-text">
+    <div class="sec-top-title">Fuentes de datos</div>
+    <div class="sec-top-sub">Qué alimenta cada fuente y su estado real</div>
+  </div>
+  <div class="sec-top-right">
+    <button class="refresh-btn" onclick="refreshEstadoFuentes(this)" title="Volver a probar todas las fuentes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 3v6h-6"/></svg> Actualizar</button>
+  </div>
+</div>
+<div class="tbl-card">
+  <div class="tbl-hdr">
+    <div class="tbl-title">Planillas de Drive (gviz)</div>
+    <div class="tbl-note" id="fuentesGvizNote">Calculando...</div>
+  </div>
+  <div class="tbl-wrap"><table id="tableFuentesGviz"></table></div>
+</div>
+<div class="tbl-card">
+  <div class="tbl-hdr">
+    <div class="tbl-title">Otras integraciones</div>
+    <div class="tbl-note">Estado declarado — no son fuentes que el panel pueda probar en vivo hoy</div>
+  </div>
+  <div class="tbl-wrap"><table id="tableFuentesManual"></table></div>
+</div>
+<div style="font-size:0.72rem;color:var(--text-3);">Esta tabla nunca muestra DNI, nombres, mails, celulares ni los IDs completos de las planillas — solo qué fuente alimenta qué número del panel y si responde ahora.</div>
+</div>
+
+<div class="sec-divider"></div>
+<!-- ════════════════════════ USUARIOS Y ACCESOS ════════ -->
+<div id="sec-accesos" style="scroll-margin-top:90px;">
+<div class="sec-top">
+  <div class="sec-top-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div>
+  <div class="sec-top-text">
+    <div class="sec-top-title">Usuarios y accesos</div>
+    <div class="sec-top-sub">Matriz prevista · acceso único hoy vía Cloudflare Access</div>
+  </div>
+</div>
+<div class="tbl-card" style="padding:20px;">
+  <div style="font-size:0.85rem;color:var(--text-2);line-height:1.65;margin-bottom:16px;">
+    Hoy el panel tiene un único nivel de acceso: quien entra a través de <strong>Cloudflare Access</strong> ve todo el contenido, sin distinción de rol ni de sede. La matriz de abajo es la prevista para cuando exista backend propio (login + scope por unidad) — todavía <strong>no está implementada</strong>; esta sección no agrega login ni roles nuevos, es solo documentación de lo planeado.
+  </div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Rol</th><th>Qué ve</th></tr></thead>
+    <tbody>
+      <tr><td class="bold">Dirección</td><td>Todo el panel, todas las sedes</td></tr>
+      <tr><td class="bold">Administración, cobranza y altas</td><td>Todas las sedes</td></tr>
+      <tr><td class="bold">Coordinador de sede</td><td>Solo su sede</td></tr>
+      <tr><td class="bold">Vendedor</td><td>Sus propios leads</td></tr>
+    </tbody>
+  </table></div>
+</div>
+</div>
+
 </div><!-- /wrap -->
 
 <!-- Antes terminaba en "· 30 junio 2026" fijo — una fecha que no correspondía a nada en
@@ -1357,7 +1413,9 @@ const SB_META={
   'sec-central':   ['Sede Central · Olivos',                 'Inscripciones por oferta educativa y vendedor · en vivo'],
   'sec-publicidad':['Marketing y Ventas · Adquisición digital', 'Métricas Meta Ads (7 cuentas ESBA) + histórico Achalay'],
   'sec-cobranza':  ['Cobranza',                               'Cobro de matrícula y cuotas · plataforma propia'],
-  'sec-comunicacion':['Comunicación',                         'Comunicados y WhatsApp con alumnos · en diseño']
+  'sec-comunicacion':['Comunicación',                         'Comunicados y WhatsApp con alumnos · en diseño'],
+  'sec-fuentes':   ['Fuentes de datos',                       'Qué alimenta cada fuente y su estado real'],
+  'sec-accesos':   ['Usuarios y accesos',                     'Matriz prevista · acceso único hoy vía Cloudflare Access']
 };
 function updateLiveChip(id){
   const chip=document.getElementById('liveChip'),txt=document.getElementById('liveChipTxt');
@@ -2958,19 +3016,66 @@ async function calcularEstadoFuentes(){
   const checks=await Promise.all(FUENTES_DEF.map(async f=>({...f,estado:await probarGviz_(f.sheetId),ultimaLectura:new Date()})));
   return{checks,manuales:FUENTES_MANUALES,calculadoEn:new Date()};
 }
-async function loadEstadoFuentesResumen(){
+// loadEstadoFuentesResumen (Inicio) y la tabla de sec-fuentes compartían antes cada
+// una su propio calcularEstadoFuentes() — mismo dato, dos fetches. refreshEstadoFuentes()
+// calcula una sola vez y reparte el resultado a los dos renders.
+function formatFechaHora_(d){
+  return d.toLocaleDateString('es-AR')+' '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+}
+function renderEstadoFuentesResumen(data){
   const el=document.getElementById('estadoFuentesResumen');
   if(!el)return;
-  try{
-    const{checks}=await calcularEstadoFuentes();
-    const ok=checks.filter(c=>c.estado==='ok').length;
-    const otras=checks.length-ok;
-    el.textContent=`${ok} planilla${ok===1?'':'s'} en vivo · ${otras} sin acceso o sin datos · ${FUENTES_MANUALES.length} manuales o sin conectar · calculado ahora`;
-  }catch(e){
-    el.textContent='No se pudo calcular el estado de fuentes ahora mismo.';
-  }
+  const ok=data.checks.filter(c=>c.estado==='ok').length;
+  const otras=data.checks.length-ok;
+  el.textContent=`${ok} planilla${ok===1?'':'s'} en vivo · ${otras} sin acceso o sin datos · ${data.manuales.length} manuales o sin conectar · calculado ahora`;
 }
-loadEstadoFuentesResumen();
+const ESTADO_GVIZ_UI={
+  ok:        {tag:'tag-g', txt:'En vivo'},
+  sin_acceso:{tag:'tag-r', txt:'Sin acceso (401)'},
+  sin_datos: {tag:'tag-y', txt:'Sin datos'}
+};
+const ESTADO_MANUAL_UI={
+  no_conectado:{tag:'tag-gr', txt:'No conectado'},
+  externo:     {tag:'tag-b',  txt:'Externo · vía app de cobranza'},
+  manual:      {tag:'tag-o',  txt:'Manual'}
+};
+function renderFuentesTabla(data){
+  const tGviz=document.getElementById('tableFuentesGviz');
+  if(tGviz){
+    tGviz.innerHTML=`<thead><tr><th>Fuente</th><th>Alimenta</th><th>Estado</th><th>Última lectura</th></tr></thead><tbody>${
+      data.checks.map(c=>{
+        const ui=ESTADO_GVIZ_UI[c.estado]||{tag:'tag-gr',txt:c.estado};
+        return `<tr><td class="bold">${c.label}</td><td>${c.alimenta}</td><td><span class="tag ${ui.tag}">${ui.txt}</span></td><td>${formatFechaHora_(c.ultimaLectura)}</td></tr>`;
+      }).join('')
+    }</tbody>`;
+  }
+  const tManual=document.getElementById('tableFuentesManual');
+  if(tManual){
+    tManual.innerHTML=`<thead><tr><th>Fuente</th><th>Alimenta</th><th>Estado</th></tr></thead><tbody>${
+      data.manuales.map(m=>{
+        const ui=ESTADO_MANUAL_UI[m.estado]||{tag:'tag-gr',txt:m.estado};
+        return `<tr><td class="bold">${m.label}</td><td>${m.alimenta}</td><td><span class="tag ${ui.tag}">${ui.txt}</span></td></tr>`;
+      }).join('')
+    }</tbody>`;
+  }
+  const note=document.getElementById('fuentesGvizNote');
+  if(note)note.textContent='Calculado '+formatFechaHora_(data.calculadoEn);
+}
+async function refreshEstadoFuentes(btn){
+  if(btn){btn.disabled=true;}
+  try{
+    const data=await calcularEstadoFuentes();
+    renderEstadoFuentesResumen(data);
+    renderFuentesTabla(data);
+  }catch(e){
+    const el=document.getElementById('estadoFuentesResumen');
+    if(el)el.textContent='No se pudo calcular el estado de fuentes ahora mismo.';
+    const note=document.getElementById('fuentesGvizNote');
+    if(note)note.textContent='No se pudo calcular ahora.';
+  }
+  if(btn){btn.disabled=false;}
+}
+refreshEstadoFuentes();
 
 // ════════════ TABLE CURSOS ════════════
 (()=>{
@@ -3401,7 +3506,7 @@ async function refreshAll(btn){
     loadResumenEjecutivo(),
     loadSedeCentral(),
     loadBachOlivos(),
-    loadEstadoFuentesResumen()
+    refreshEstadoFuentes()
   ]);
   const ahora=new Date();
   const sbUpd=document.getElementById('sbUpdVal');
