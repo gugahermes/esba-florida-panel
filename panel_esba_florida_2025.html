@@ -567,17 +567,17 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
   </div>
   <div class="sb-nav">
     <div class="sb-section">Directorio</div>
-    <div class="sb-item active" tabindex="0" role="button" onclick="sbNav('sec-resumen',this)"><span class="sb-label">Resumen Ejecutivo</span></div>
-    <div class="sb-item sb-warn" tabindex="0" role="button" onclick="sbNav('sec-sedes',this)"><span class="sb-label">Red de Sedes</span><span class="sb-badge sb-badge-alert">10<svg class="ins-icon" viewBox="0 0 24 24" style="margin-left:3px;vertical-align:-1px"><path d="M12 3L2 20h20L12 3z"/><line x1="12" y1="9" x2="12" y2="14"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span></div>
+    <div class="sb-item active" data-sec="sec-resumen" tabindex="0" role="button" onclick="sbNav('sec-resumen',this)"><span class="sb-label">Resumen Ejecutivo</span></div>
+    <div class="sb-item sb-warn" data-sec="sec-sedes" tabindex="0" role="button" onclick="sbNav('sec-sedes',this)"><span class="sb-label">Red de Sedes</span><span class="sb-badge sb-badge-alert">10<svg class="ins-icon" viewBox="0 0 24 24" style="margin-left:3px;vertical-align:-1px"><path d="M12 3L2 20h20L12 3z"/><line x1="12" y1="9" x2="12" y2="14"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span></div>
     <div class="sb-section">Financiero</div>
-    <div class="sb-item" tabindex="0" role="button" onclick="sbNav('sec-fci',this)"><span class="sb-label">FCI</span><span class="sb-badge ok">Live</span></div>
-    <div class="sb-item" tabindex="0" role="button" onclick="sbNav('sec-pl26',this)"><span class="sb-label">P&L 2026</span></div>
-    <div class="sb-item" tabindex="0" role="button" onclick="sbNav('sec-caja',this)"><span class="sb-label">Caja Diaria</span></div>
-    <div class="sb-item" tabindex="0" role="button" onclick="sbNav('sec-financiero',this)"><span class="sb-label">Cierre 2025</span></div>
+    <div class="sb-item" data-sec="sec-fci" tabindex="0" role="button" onclick="sbNav('sec-fci',this)"><span class="sb-label">FCI</span><span class="sb-badge ok">Live</span></div>
+    <div class="sb-item" data-sec="sec-pl26" tabindex="0" role="button" onclick="sbNav('sec-pl26',this)"><span class="sb-label">P&L 2026</span></div>
+    <div class="sb-item" data-sec="sec-caja" tabindex="0" role="button" onclick="sbNav('sec-caja',this)"><span class="sb-label">Caja Diaria</span></div>
+    <div class="sb-item" data-sec="sec-financiero" tabindex="0" role="button" onclick="sbNav('sec-financiero',this)"><span class="sb-label">Cierre 2025</span></div>
     <div class="sb-section">Operativo</div>
-    <div class="sb-item" tabindex="0" role="button" onclick="sbNav('sec-central',this)"><span class="sb-label">Sede Central</span></div>
-    <div class="sb-item" tabindex="0" role="button" onclick="sbNav('sec-publicidad',this)"><span class="sb-label">Marketing y Ventas</span></div>
-    <div class="sb-item" tabindex="0" role="button" onclick="sbNav('sec-simulador',this)"><span class="sb-label">Simulador</span></div>
+    <div class="sb-item" data-sec="sec-central" tabindex="0" role="button" onclick="sbNav('sec-central',this)"><span class="sb-label">Sede Central</span></div>
+    <div class="sb-item" data-sec="sec-publicidad" tabindex="0" role="button" onclick="sbNav('sec-publicidad',this)"><span class="sb-label">Marketing y Ventas</span></div>
+    <div class="sb-item" data-sec="sec-simulador" tabindex="0" role="button" onclick="sbNav('sec-simulador',this)"><span class="sb-label">Simulador</span></div>
   </div>
   <div class="sb-footer">
     <div class="sb-upd-lbl">Última actualización</div>
@@ -1343,18 +1343,21 @@ function sbNav(id, el){
 }
 function goTo(id,btn){sbNav(id,null);}
 
-// Auto-highlight sidebar on scroll
-const sections=['sec-resumen','sec-sedes','sec-fci','sec-pl26','sec-caja','sec-financiero','sec-central','sec-publicidad','sec-simulador'];
-const sbItems=document.querySelectorAll('.sb-item');
+// Auto-highlight sidebar on scroll — lookup por data-sec, nunca por posición.
+// Antes emparejaba sections[i] con sbItems[i] por índice: si el sidebar se
+// reagrupa en módulos y el orden DOM de .sb-item deja de calzar 1:1 con este
+// array, resaltaba el ítem equivocado sin ningún error visible. Cada .sb-item
+// lleva su propio id en data-sec, así que el orden del sidebar es irrelevante.
+const sections=Object.keys(SB_META);
 const scroller=document.querySelector('.content-scroll');
 if(scroller){
   const obs=new IntersectionObserver(entries=>{
     entries.forEach(e=>{
       if(e.isIntersecting){
-        const i=sections.indexOf(e.target.id);
-        if(i>=0){
-          sbItems.forEach(t=>t.classList.remove('active'));
-          if(sbItems[i])sbItems[i].classList.add('active');
+        const match=document.querySelector('.sb-item[data-sec="'+e.target.id+'"]');
+        if(match){
+          document.querySelectorAll('.sb-item').forEach(t=>t.classList.remove('active'));
+          match.classList.add('active');
           const meta=SB_META[e.target.id];
           if(meta){
             const t=document.getElementById('tpTitle');
