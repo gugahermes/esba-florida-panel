@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ESBA Florida – Panel 2025–2026</title>
+<title>Hub ESBA Florida</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
@@ -80,9 +80,9 @@ body{background:var(--bg);color:var(--text-1);font-family:'Montserrat',-apple-sy
 .sb-brand{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,0.08);text-align:center;}
 .sb-logo-card{background:var(--surface);border-radius:10px;padding:10px 12px;display:inline-block;box-shadow:0 1px 3px rgba(0,0,0,0.35);}
 .sb-logo-card img{display:block;height:26px;width:auto;}
-.sb-logo{font-size:var(--fs-5);font-weight:600;color:#fff;letter-spacing:-.3px;line-height:1;}
+.sb-logo{font-size:var(--fs-5);font-weight:600;color:#fff;letter-spacing:-.3px;line-height:1;margin-top:12px;}
 .sb-logo span{color:var(--turquesa);}
-.sb-sub{font-size:var(--fs-1);color:rgba(255,255,255,0.4);margin-top:9px;letter-spacing:.04em;}
+.sb-sub{font-size:var(--fs-1);color:rgba(255,255,255,0.4);margin-top:5px;letter-spacing:.04em;}
 .sb-nav{flex:1;padding:10px 8px;overflow-y:auto;}
 .sb-nav::-webkit-scrollbar{display:none;}
 /* Eyebrow serif itálica — mismo Playfair Display que los números hero, en vez de la
@@ -563,6 +563,7 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
 <div class="sidebar" id="sidebar">
   <div class="sb-brand">
     <div class="sb-logo-card"><img src="assets/logo-esba-florida.png" alt="ESBA Florida"></div>
+    <div class="sb-logo">Hub <span>ESBA Florida</span></div>
     <div class="sb-sub">Panel de gestión · 2026</div>
   </div>
   <div class="sb-nav">
@@ -1403,7 +1404,7 @@ function toggleExec(btn){
 
 // ════════════ SIDEBAR NAV ════════════
 const SB_META={
-  'sec-resumen':   ['Resumen Ejecutivo · Directorio',       'Caja, liquidez e inscriptos · vista para toma de decisiones'],
+  'sec-resumen':   ['Hub ESBA Florida',                     'Panel de gestión 2026 · Resumen ejecutivo y módulos'],
   'sec-fci':       ['FCI · Fondo Común de Inversión',       'Saldo, movimientos y rendimiento · Feb–Jun 2026'],
   'sec-pl26':      ['P&L 2026 · Resultado financiero',       'ENE–JUN 2026 · Cash basis · ARS corrientes'],
   'sec-caja':      ['Caja Diaria · ESBA Florida',            'Movimientos y saldos bancarios · 2005–2026 · Live Drive'],
