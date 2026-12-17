@@ -718,6 +718,24 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
   <!-- Se sacó el insight-bar "Para el directorio": repetía en prosa los mismos
   números que ya están en la Agenda del Comité (arriba) y en estas 3 tarjetas —
   encontrado en la revisión de concordancia 2026-07-13. -->
+
+<!-- Franja "Módulos del hub" — Fase 2 Hub (c). Tarjetas por módulo, estado
+     derivado a mano hoy (activo/parcial/en diseño, ver renderModulosHub()) porque
+     no hay una señal única y objetiva por módulo; si se agrega un check de salud
+     por módulo más adelante, reemplazar acá, no hardcodear un estado nuevo. -->
+<div style="font-size:0.68rem;font-weight:700;color:#0891b2;text-transform:uppercase;letter-spacing:0.08em;margin:22px 0 10px;">Módulos del hub</div>
+<div id="modulosHubGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px;"></div>
+
+<!-- Estado de fuentes (resumen) — cuenta en vivo, ver sec-fuentes para el detalle -->
+<div class="tbl-card" style="padding:16px 20px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+    <div>
+      <div class="tbl-title" style="font-size:0.8rem;">Estado de fuentes</div>
+      <div style="font-size:0.72rem;color:var(--text-3);margin-top:2px;" id="estadoFuentesResumen">Calculando...</div>
+    </div>
+    <button class="hbtn" onclick="sbNav('sec-fuentes',null)">Ver detalle →</button>
+  </div>
+</div>
 </div>
 
 <div class="sec-divider"></div>
@@ -2876,6 +2894,84 @@ async function loadBachOlivos(){
 }
 loadBachOlivos();
 
+// ════════════ MÓDULOS DEL HUB (Inicio) ════════════
+// Fase 2 Hub (c). Estado por módulo: "activo"/"parcial"/"en diseño" descrito a mano
+// acá porque hoy no hay una señal de salud única por módulo (un módulo agrupa varias
+// secciones con estados distintos) — si se agrega un check agregado por módulo más
+// adelante, reemplazar esta lista por ese cálculo, no tocar el array a mano cada vez.
+const MODULOS_HUB=[
+  {label:'Inicio',                sec:'sec-resumen',      estado:'activo',    nota:'Resumen ejecutivo, agenda del comité y estado del hub'},
+  {label:'Dirección y finanzas',  sec:'sec-fci',           estado:'activo',    nota:'FCI, P&L 2026, Caja Diaria, Cierre 2025, Simulador'},
+  {label:'Sedes y alumnos',       sec:'sec-sedes',         estado:'parcial',   nota:'Red de Sedes (Resumen Sedes 2026 sin acceso) + Sede Central'},
+  {label:'Comercial',             sec:'sec-publicidad',    estado:'parcial',   nota:'Marketing y Ventas en vivo · CRM propio y ESBA Chat en diseño'},
+  {label:'Cobranza',              sec:'sec-cobranza',      estado:'parcial',   nota:'App propia en producción · hoy solo Bachillerato Olivos'},
+  {label:'Comunicación',          sec:'sec-comunicacion',  estado:'en diseño',nota:'Comunicados y WhatsApp con alumnos'},
+  {label:'Sistema',               sec:'sec-fuentes',       estado:'parcial',   nota:'Fuentes de datos en vivo · accesos por rol/sede sin implementar'}
+];
+function renderModulosHub(){
+  const tagPorEstado={activo:'tag-g',parcial:'tag-o','en diseño':'tag-gr'};
+  const el=document.getElementById('modulosHubGrid');
+  if(!el)return;
+  el.innerHTML='';
+  MODULOS_HUB.forEach(m=>{
+    const card=document.createElement('div');
+    card.className='card';
+    card.style.cssText='padding:14px 16px;cursor:pointer;';
+    card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;"><div style="font-weight:700;font-size:0.82rem;color:var(--text-1);">${m.label}</div><span class="tag ${tagPorEstado[m.estado]}">${m.estado}</span></div><div style="font-size:0.72rem;color:var(--text-3);line-height:1.4;">${m.nota}</div>`;
+    card.addEventListener('click',()=>sbNav(m.sec,null));
+    el.appendChild(card);
+  });
+}
+renderModulosHub();
+
+// ════════════ ESTADO DE FUENTES ════════════
+// Probes de solo lectura, independientes de los loaders de cada sección — no cambian
+// ningún cálculo ni dato ya mostrado en el panel, solo confirman si la fuente responde
+// ahora. Mismo patrón que ya usa el resto del panel: una planilla privada o rota no
+// tira un status code legible (CORS opaco), así que cualquier excepción se lee como
+// "sin acceso", nunca como "0" o vacío silencioso.
+async function probarGviz_(sheetId){
+  try{
+    const rows=await gvizQuery_(sheetId,'select count(A)');
+    const n=parseInt((rows[1]&&rows[1][0]||'').replace(/[^\d]/g,''),10);
+    if(isNaN(n))return'sin_datos';
+    return n>0?'ok':'sin_datos';
+  }catch(e){
+    return'sin_acceso';
+  }
+}
+const FUENTES_DEF=[
+  {key:'resumen_sedes_2026', label:'Resumen Sedes 2026',                  alimenta:'Alumnos Activos Totales · Resumen Ejecutivo',        sheetId:'1OGt8aL8jtRNwkBIBVqg1vRU93wdqPYmfWMduH7DgVio'},
+  {key:'fci',                label:'FCI',                                 alimenta:'FCI · Liquidez total · Saldo FCI',                   sheetId:'1talroWiW1iCD0P6oBqWCWnrNquLxP9ukFbFurl9Nv1s'},
+  {key:'caja_diaria',        label:'Caja Diaria (Drive, último mes)',     alimenta:'Caja Diaria · Resultado del mes · P&L 2026',         sheetId:MESES_CAJA_BOOTSTRAP[MESES_CAJA_BOOTSTRAP.length-1].id},
+  {key:'altas_2027',         label:'Resumen de Altas 2027',               alimenta:'Altas ciclo 2027 · Red de Sedes',                    sheetId:ALTAS2027_SHEET_ID},
+  {key:'bachillerato_olivos',label:'Cuotas de Alumnos OLIVOS (Bachillerato)',alimenta:'Alumnos de Bachillerato · Sede Central',          sheetId:BACHILLERATO_SHEET_ID}
+];
+const FUENTES_MANUALES=[
+  {key:'xubio',        label:'Xubio',               alimenta:'Contabilidad y facturación',       estado:'no_conectado'},
+  {key:'mercado_pago', label:'Mercado Pago',        alimenta:'Cobros · vía app de cobranza',      estado:'externo'},
+  {key:'hubspot',      label:'HubSpot',             alimenta:'CRM comercial',                     estado:'no_conectado'},
+  {key:'manychat',     label:'ManyChat',            alimenta:'Bot de WhatsApp comercial',          estado:'no_conectado'},
+  {key:'meta_achalay', label:'Meta Ads / Achalay',  alimenta:'Marketing y Ventas',                 estado:'manual'}
+];
+async function calcularEstadoFuentes(){
+  const checks=await Promise.all(FUENTES_DEF.map(async f=>({...f,estado:await probarGviz_(f.sheetId),ultimaLectura:new Date()})));
+  return{checks,manuales:FUENTES_MANUALES,calculadoEn:new Date()};
+}
+async function loadEstadoFuentesResumen(){
+  const el=document.getElementById('estadoFuentesResumen');
+  if(!el)return;
+  try{
+    const{checks}=await calcularEstadoFuentes();
+    const ok=checks.filter(c=>c.estado==='ok').length;
+    const otras=checks.length-ok;
+    el.textContent=`${ok} planilla${ok===1?'':'s'} en vivo · ${otras} sin acceso o sin datos · ${FUENTES_MANUALES.length} manuales o sin conectar · calculado ahora`;
+  }catch(e){
+    el.textContent='No se pudo calcular el estado de fuentes ahora mismo.';
+  }
+}
+loadEstadoFuentesResumen();
+
 // ════════════ TABLE CURSOS ════════════
 (()=>{
   const t=document.getElementById('tableCursos');
@@ -3304,7 +3400,8 @@ async function refreshAll(btn){
     loadAltas2027(),
     loadResumenEjecutivo(),
     loadSedeCentral(),
-    loadBachOlivos()
+    loadBachOlivos(),
+    loadEstadoFuentesResumen()
   ]);
   const ahora=new Date();
   const sbUpd=document.getElementById('sbUpdVal');
