@@ -1804,9 +1804,16 @@ function ultimaFechaConDatos(movs){
 // faltante de CUALQUIER lado de la "a" (ej. "De MPa BBVA/8" sin espacio antes, o
 // "De MP aBBVA/8" sin espacio después, este último encontrado en febrero 2026 e
 // inflaba entradasReales en $9M) de forma PERMANENTE, para no depender de revisión
-// manual cada vez que alguien tipea distinto. Cuando falta el espacio de un lado, se
-// exige que el otro lado sea mayúscula (arranque de la cuenta destino, ej. BBVA) para
-// no confundir con palabras que empiezan con "a" (alumno, abono, etc.).
+// manual cada vez que alguien tipea distinto. Revisado 2026-12-18: en vez de aceptar
+// cualquier "a"+mayúscula (daba falsos positivos a futuro con sedes/personas, ej. "De
+// Santa Fe cuota diciembre"), ahora se exige que lo que sigue a la "a" sea una cuenta
+// propia conocida (MP, Mercado Pago, BBVA —tolerando "BVA" con una sola B, typo real de
+// mayo 2026—, Santander, Francés, Recaudadora, Fondo, Caja, Banco) o un sufijo de
+// subcuenta tipo "/8" (typo real de octubre 2026 donde se borró el nombre del banco y
+// quedó solo el sufijo). Verificado: idéntico resultado a los 12 meses de 2026 del
+// commit b904f3c.
+const CUENTA_PROPIA_RE=/^(mp|mercado\s+pago|b{1,2}va|santander|franc[eé]s|recaudadora|fondo|caja|banco)\b/i;
+const SUBCUENTA_RE=/^\/\d/;
 function esTraspasoInterno(desc,cuenta){
   const c=(cuenta||'').toLowerCase().trim();
   if(/^a inversi[oó]n$/.test(c))return true;
@@ -1815,10 +1822,10 @@ function esTraspasoInterno(desc,cuenta){
   const pref=/^de\s+/i.exec(d);
   if(!pref)return false;
   const resto=d.slice(pref[0].length);
-  for(let i=1;i<resto.length-1;i++){
+  for(let i=0;i<resto.length;i++){
     if(resto[i].toLowerCase()!=='a')continue;
-    const after=resto[i+1];
-    if(/\s/.test(after)||/[A-ZÁÉÍÓÚÑ]/.test(after))return true;
+    const after=resto.slice(i+1).replace(/^\s+/,'');
+    if(CUENTA_PROPIA_RE.test(after)||SUBCUENTA_RE.test(after))return true;
   }
   return false;
 }
