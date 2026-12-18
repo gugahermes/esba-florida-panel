@@ -1800,16 +1800,26 @@ function ultimaFechaConDatos(movs){
 // julio 2026): se excluyen por CUENTA ("A Inversión" / "Rescate inversión", antes solo
 // se excluía "A Inversión" del lado de salidas y "Rescate inversión" del lado de
 // entradas — asimétrico, corregido) y por DESCRIPCIÓN (patrón "De <cuenta> a <cuenta>",
-// en cualquiera de las dos columnas). El patrón de descripción es tolerante a variantes
-// sin espacio antes de la "a" (ej. "De MPa BBVA/8", encontrado en los datos reales de
-// julio) de forma PERMANENTE — alcanza con espacio después de la "a" — para no
-// depender de revisión manual cada vez que alguien tipea distinto.
+// en cualquiera de las dos columnas). El patrón de descripción es tolerante a espacio
+// faltante de CUALQUIER lado de la "a" (ej. "De MPa BBVA/8" sin espacio antes, o
+// "De MP aBBVA/8" sin espacio después, este último encontrado en febrero 2026 e
+// inflaba entradasReales en $9M) de forma PERMANENTE, para no depender de revisión
+// manual cada vez que alguien tipea distinto. Cuando falta el espacio de un lado, se
+// exige que el otro lado sea mayúscula (arranque de la cuenta destino, ej. BBVA) para
+// no confundir con palabras que empiezan con "a" (alumno, abono, etc.).
 function esTraspasoInterno(desc,cuenta){
   const c=(cuenta||'').toLowerCase().trim();
   if(/^a inversi[oó]n$/.test(c))return true;
   if(/rescate.*inversi[oó]n/.test(c))return true;
   const d=(desc||'').trim();
-  if(/^de\s+.+?a\s+.+/i.test(d))return true;
+  const pref=/^de\s+/i.exec(d);
+  if(!pref)return false;
+  const resto=d.slice(pref[0].length);
+  for(let i=1;i<resto.length-1;i++){
+    if(resto[i].toLowerCase()!=='a')continue;
+    const after=resto[i+1];
+    if(/\s/.test(after)||/[A-ZÁÉÍÓÚÑ]/.test(after))return true;
+  }
   return false;
 }
 // Categorías del dashboard de Caja (composición ingresos/egresos) — mismo criterio de
