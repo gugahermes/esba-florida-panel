@@ -757,30 +757,9 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
 <div class="sec-top sedes-hdr">
   <div class="sec-top-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-7h6v7M3 21h18"/></svg></div>
   <div class="sec-top-text">
-    <div class="sec-top-title">Red de Sedes · Estado 2026</div>
-    <div class="sec-top-sub" id="sedesSecSub">Inscriptos y activos por bimestre · cargando...</div>
+    <div class="sec-top-title">Red de Sedes · Ciclo 2027</div>
+    <div class="sec-top-sub" id="sedesSecSub">Activos por sede · Ciclo 2027 · cargando...</div>
   </div>
-  <div class="sec-top-right">
-    <span class="fci-sync" id="sedesSyncLbl"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2a10 10 0 019 14.5"/></svg> Cargando...</span>
-    <button class="refresh-btn" onclick="loadSedes26(this)" title="Recargar Resumen Sedes 2026 desde Drive"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 3v6h-6"/></svg> Actualizar Sedes</button>
-  </div>
-</div>
-
-<div class="insight-bar red">
-  <span class="ins-label"><svg class="ins-icon" viewBox="0 0 24 24"><path d="M12 3L2 20h20L12 3z"/><line x1="12" y1="9" x2="12" y2="14"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Alerta</span>
-  <strong>Estado de pago: ver planilla "Cuenta Corriente Centros"</strong> · Inscriptos 2026: <span id="sedesInsNuevos">409</span> · Alumnos activos: <span id="sedesInsActivos">936</span> — deuda por sede no disponible en vivo todavía
-</div>
-<div class="kpi-grid-4" style="margin-bottom:12px;">
-  <div class="kpi s"><div class="kpi-lbl">Inscriptos nuevos 2026</div><div class="kpi-val neg" id="kpiInscriptos">409</div><div class="kpi-diff neg" id="kpiInscriptosDiff">▼ −140 vs 2025 (−25%)</div><div class="kpi-sub" id="kpiInscriptosSub">3 bimestres cerrados</div></div>
-  <div class="kpi b"><div class="kpi-lbl" id="kpiActivosLbl">Alumnos activos último bimestre</div><div class="kpi-val neg" id="kpiActivos">936</div><div class="kpi-diff neg" id="kpiActivosDiff">▼ −170 vs 2025 (−15%)</div><div class="kpi-sub" id="kpiActivosSub">Vs 1.106 en 2025</div><div style="font-size:0.64rem;color:#d97706;font-weight:700;margin-top:5px;line-height:1.3;" id="kpiActivosParcial"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2a10 10 0 019 14.5"/></svg> Bimestre en curso — cifra parcial, sube hasta el cierre (~fin de septiembre)</div></div>
-  <div class="kpi r"><div class="kpi-lbl">Sedes con deuda</div><div class="kpi-val neg">12/13</div><div class="kpi-sub">Dato manual · ver Cuenta Corriente Centros</div></div>
-  <div class="kpi g"><div class="kpi-lbl">Sedes y CADs activos</div><div class="kpi-val pos" id="kpiCantSedes">15</div><div class="kpi-sub" id="kpiCantSedesSub">Con inscriptos registrados en 2026</div></div>
-</div>
-
-<div class="alerts" style="margin-bottom:14px;">
-  <div class="alert sky"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V5M16 19v-7"/><path d="M2 19h20"/></svg> <strong>Nuevas sedes/CADs detectadas:</strong> "Resumen Sedes 2026" ahora incluye CAD Morón, Aysa, Terminal Zárate y Buco, que no estaban en versiones anteriores del panel.</div>
-  <div class="alert grn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6M10 22h4M12 2a6 6 0 00-4 10.5c.7.7 1 1.3 1 2.5h6c0-1.2.3-1.8 1-2.5A6 6 0 0012 2z"/></svg> <strong>Estado de pago:</strong> el detalle de deuda por sede vive en la planilla "Cuenta Corriente Centros" (organizada por bimestre) — todavía no está conectada en vivo a esta vista.</div>
-  <div class="alert ora"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6M8 17l-2 2a3 3 0 01-4-4l4-4a3 3 0 014 0M16 7l2-2a3 3 0 014 4l-4 4a3 3 0 01-4 0"/></svg> <strong>Ver también:</strong> el ranking de eficiencia CPI por sede (sección Marketing y Ventas) es la misma decisión de gestión vista desde otro ángulo — sedes con deuda y sedes con CPI alto suelen ser el mismo grupo.</div>
 </div>
 
 <div class="tbl-card" style="margin-bottom:14px;">
@@ -796,29 +775,6 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
   <div style="font-size:0.72rem;color:var(--text-3);margin-top:10px;">Bachillerato Olivos no está en esta tabla — usa su propio criterio (pagó en los últimos 2 meses), ver sección Sede Central.</div>
 </div>
 
-<div class="row col2" style="margin-bottom:14px;">
-  <div class="card">
-    <div class="card-title">Nuevos inscriptos por bimestre <span class="card-note">2026 vs 2025</span></div>
-    <div style="height:210px;"><canvas id="chartBimNuevos"></canvas></div>
-  </div>
-  <div class="card">
-    <div class="card-title">Alumnos activos por bimestre <span class="card-note">2026 vs 2025</span></div>
-    <div style="height:210px;"><canvas id="chartBimActivos"></canvas></div>
-  </div>
-</div>
-
-<div class="tbl-card">
-  <div class="tbl-hdr">
-    <div class="tbl-title">Sedes · Nuevos y activos por bimestre · 2026</div>
-    <div class="tbl-note">Estado de pago: ver planilla "Cuenta Corriente Centros" (no incluido en esta vista en vivo)</div>
-  </div>
-  <div id="sedesExtremes" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;"></div>
-  <details>
-    <summary style="cursor:pointer;font-weight:700;color:var(--azul);">Ver las 19 sedes completas →</summary>
-    <div class="tbl-wrap" style="margin-top:10px;"><table id="tableSedes26"></table></div>
-  </details>
-</div>
-
 <div class="tbl-card" style="margin-top:14px;">
   <div class="tbl-hdr">
     <div class="tbl-title">Altas ciclo 2027 <span class="card-note" id="altas2027MesNote">cargando...</span></div>
@@ -831,6 +787,60 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
   </details>
   <div style="font-size:0.72rem;color:var(--text-3);margin-top:10px;" id="altas2027Footnote"></div>
 </div>
+
+<!-- Bloque viejo (Resumen Sedes 2026, sheetId sin acceso desde ~mitad de año) — colapsado
+     y movido al final: convivía arriba de la tabla de Ciclo 2027 y la contradecía con
+     números congelados al 30/6/2026 (ver aviso de João, 2026-12-18). -->
+<details style="margin-top:20px;">
+  <summary style="cursor:pointer;font-weight:700;color:var(--text-3);">Histórico 2026 · congelado al 30/6/2026 (fuente Resumen Sedes 2026, sin acceso) →</summary>
+  <div style="margin-top:12px;">
+  <div class="sec-top-right" style="justify-content:flex-end;margin-bottom:10px;">
+    <span class="fci-sync" id="sedesSyncLbl"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2a10 10 0 019 14.5"/></svg> Cargando...</span>
+    <button class="refresh-btn" onclick="loadSedes26(this)" title="Recargar Resumen Sedes 2026 desde Drive"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 3v6h-6"/></svg> Actualizar Sedes</button>
+  </div>
+  <div style="font-size:0.72rem;color:var(--text-3);margin-bottom:10px;" id="historico2026Sub">Inscriptos y activos por bimestre · cargando...</div>
+
+  <div class="insight-bar red">
+    <span class="ins-label"><svg class="ins-icon" viewBox="0 0 24 24"><path d="M12 3L2 20h20L12 3z"/><line x1="12" y1="9" x2="12" y2="14"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Alerta</span>
+    <strong>Estado de pago: ver planilla "Cuenta Corriente Centros"</strong> · Inscriptos 2026: <span id="sedesInsNuevos">409</span> · Alumnos activos: <span id="sedesInsActivos">936</span> — deuda por sede no disponible en vivo todavía
+  </div>
+  <div class="kpi-grid-4" style="margin-bottom:12px;">
+    <div class="kpi s"><div class="kpi-lbl">Inscriptos nuevos 2026</div><div class="kpi-val neg" id="kpiInscriptos">409</div><div class="kpi-diff neg" id="kpiInscriptosDiff">▼ −140 vs 2025 (−25%)</div><div class="kpi-sub" id="kpiInscriptosSub">3 bimestres cerrados</div></div>
+    <div class="kpi b"><div class="kpi-lbl" id="kpiActivosLbl">Alumnos activos último bimestre</div><div class="kpi-val neg" id="kpiActivos">936</div><div class="kpi-diff neg" id="kpiActivosDiff">▼ −170 vs 2025 (−15%)</div><div class="kpi-sub" id="kpiActivosSub">Vs 1.106 en 2025</div><div style="font-size:0.64rem;color:#d97706;font-weight:700;margin-top:5px;line-height:1.3;" id="kpiActivosParcial"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2a10 10 0 019 14.5"/></svg> Bimestre en curso — cifra parcial, sube hasta el cierre (~fin de septiembre)</div></div>
+    <div class="kpi r"><div class="kpi-lbl">Sedes con deuda</div><div class="kpi-val neg">12/13</div><div class="kpi-sub">Dato manual · ver Cuenta Corriente Centros</div></div>
+    <div class="kpi g"><div class="kpi-lbl">Sedes y CADs activos</div><div class="kpi-val pos" id="kpiCantSedes">15</div><div class="kpi-sub" id="kpiCantSedesSub">Con inscriptos registrados en 2026</div></div>
+  </div>
+
+  <div class="alerts" style="margin-bottom:14px;">
+    <div class="alert sky"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V5M16 19v-7"/><path d="M2 19h20"/></svg> <strong>Nuevas sedes/CADs detectadas:</strong> "Resumen Sedes 2026" ahora incluye CAD Morón, Aysa, Terminal Zárate y Buco, que no estaban en versiones anteriores del panel.</div>
+    <div class="alert grn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6M10 22h4M12 2a6 6 0 00-4 10.5c.7.7 1 1.3 1 2.5h6c0-1.2.3-1.8 1-2.5A6 6 0 0012 2z"/></svg> <strong>Estado de pago:</strong> el detalle de deuda por sede vive en la planilla "Cuenta Corriente Centros" (organizada por bimestre) — todavía no está conectada en vivo a esta vista.</div>
+    <div class="alert ora"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6M8 17l-2 2a3 3 0 01-4-4l4-4a3 3 0 014 0M16 7l2-2a3 3 0 014 4l-4 4a3 3 0 01-4 0"/></svg> <strong>Ver también:</strong> el ranking de eficiencia CPI por sede (sección Marketing y Ventas) es la misma decisión de gestión vista desde otro ángulo — sedes con deuda y sedes con CPI alto suelen ser el mismo grupo.</div>
+  </div>
+
+  <div class="row col2" style="margin-bottom:14px;">
+    <div class="card">
+      <div class="card-title">Nuevos inscriptos por bimestre <span class="card-note">2026 vs 2025</span></div>
+      <div style="height:210px;"><canvas id="chartBimNuevos"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Alumnos activos por bimestre <span class="card-note">2026 vs 2025</span></div>
+      <div style="height:210px;"><canvas id="chartBimActivos"></canvas></div>
+    </div>
+  </div>
+
+  <div class="tbl-card">
+    <div class="tbl-hdr">
+      <div class="tbl-title">Sedes · Nuevos y activos por bimestre · 2026</div>
+      <div class="tbl-note">Estado de pago: ver planilla "Cuenta Corriente Centros" (no incluido en esta vista en vivo)</div>
+    </div>
+    <div id="sedesExtremes" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;"></div>
+    <details>
+      <summary style="cursor:pointer;font-weight:700;color:var(--azul);">Ver las 19 sedes completas →</summary>
+      <div class="tbl-wrap" style="margin-top:10px;"><table id="tableSedes26"></table></div>
+    </details>
+  </div>
+  </div>
+</details>
 
 <!-- DRIVE ACCESS CARDS -->
 <details style="margin-top:20px;">
@@ -1432,7 +1442,7 @@ const SB_META={
   'sec-caja':      ['Caja Diaria · ESBA Florida',            'Movimientos y saldos bancarios · 2005–2026 · Live Drive'],
   'sec-financiero':['Financiero 2025 · Resultado anual',     'P&L completo · ENE–DIC 2025 · Año cerrado'],
   'sec-simulador': ['Simulador de inscripción',              'Proyección anual por objetivo y CPI'],
-  'sec-sedes':     ['Red de Sedes · Estado 2026',            'Inscriptos, activos y deuda · Bimestre ABR–MAY 2026'],
+  'sec-sedes':     ['Red de Sedes · Ciclo 2027',              'Activos por sede · Ciclo 2027 · cargando...'],
   'sec-central':   ['Sede Central · Olivos',                 'Inscripciones por oferta educativa y vendedor · en vivo'],
   'sec-publicidad':['Marketing y Ventas · Adquisición digital', 'Métricas Meta Ads (7 cuentas ESBA) + histórico Achalay'],
   'sec-cobranza':  ['Cobranza',                               'Cobro de matrícula y cuotas · plataforma propia'],
@@ -2583,13 +2593,12 @@ function renderSedesSection(sedes,y2025,nBim){
   }
   document.getElementById('kpiCantSedes').textContent=sedes.length;
 
-  // SB_META (subtítulo del topbar al navegar a esta sección) y el subtítulo fijo del
-  // header de la sección — antes ambos quedaban con fecha fija ("Bimestre ABR–MAY 2026",
-  // "AGO-SET en curso") sin relación con los datos reales. Mismo patrón que ya usa FCI.
+  // Subtítulo propio del bloque histórico colapsado — antes escribía sedesSecSub/SB_META
+  // (el subtítulo de la sección entera), pero esa sección pasó a ser "Ciclo 2027" (ver
+  // loadActivos2027): este texto describe solo el bloque viejo, no el header general.
   const subTexto='Inscriptos y activos por bimestre · '+ultimoLbl+' en curso';
-  const subEl=document.getElementById('sedesSecSub');
+  const subEl=document.getElementById('historico2026Sub');
   if(subEl)subEl.textContent=subTexto;
-  if(typeof SB_META!=='undefined'&&SB_META['sec-sedes'])SB_META['sec-sedes'][1]=subTexto;
 }
 
 async function fetchSedes26Data(){
@@ -3103,7 +3112,8 @@ function renderTablaActivos27_(porSede){
     }
     const estadoTxt=s.sinPago?'Sin control de pago en planilla':'ok';
     const estadoTag=s.sinPago?'tag-o':'tag-g';
-    h+=`<tr><td class="bold">${s.sede}${s.sede==='San Isidro'?' <span style="color:var(--text-3);font-weight:400;">(Cursada a verificar)</span>':''}</td><td class="tr bold">${s.activos.toLocaleString('es-AR')}</td><td class="tr">${s.ambos.toLocaleString('es-AR')}</td><td class="tr">${s.soloPago.toLocaleString('es-AR')} <span style="color:var(--text-3);">materias pendientes</span></td><td class="tr">${s.soloMateria.toLocaleString('es-AR')} <span style="color:var(--text-3);">pago pendiente</span></td><td><span class="tag ${estadoTag}">${estadoTxt}</span></td></tr>`;
+    const soloMateriaCell=s.sinPago?'<span style="color:var(--text-3);">— sin control de pago</span>':`${s.soloMateria.toLocaleString('es-AR')} <span style="color:var(--text-3);">pago pendiente</span>`;
+    h+=`<tr><td class="bold">${s.sede}${s.sede==='San Isidro'?' <span style="color:var(--text-3);font-weight:400;">(Cursada a verificar)</span>':''}</td><td class="tr bold">${s.activos.toLocaleString('es-AR')}</td><td class="tr">${s.ambos.toLocaleString('es-AR')}</td><td class="tr">${s.soloPago.toLocaleString('es-AR')} <span style="color:var(--text-3);">materias pendientes</span></td><td class="tr">${soloMateriaCell}</td><td><span class="tag ${estadoTag}">${estadoTxt}</span></td></tr>`;
   });
   SEDES_SIN_PLANILLA_2027.forEach(n=>{
     h+=`<tr><td class="bold">${n}</td><td class="tr">—</td><td class="tr">—</td><td class="tr">—</td><td class="tr">—</td><td><span class="tag tag-gr">Sin planilla _2027 encontrada</span></td></tr>`;
@@ -3121,17 +3131,26 @@ async function loadActivos2027(btn){
     ]);
     const totalRed=porSede.reduce((s,x)=>s+(x.activos||0),0);
     const totalSoloPago=porSede.reduce((s,x)=>s+(x.soloPago||0),0);
-    const totalSoloMateria=porSede.reduce((s,x)=>s+(x.soloMateria||0),0);
+    // Sedes sin señal de pago en su planilla (hoy Mar del Plata y Lanús) nunca pueden
+    // tener un "solo materia" real: su soloMateria es en realidad "no se puede leer el
+    // pago", no "debe diciembre" — por eso se excluyen de este total (João, 2026-12-18).
+    const sedesSinPago=porSede.filter(x=>x.sinPago).map(x=>x.sede);
+    const totalSoloMateria=porSede.reduce((s,x)=>s+(x.sinPago?0:(x.soloMateria||0)),0);
     renderTablaActivos27_(porSede);
     const noteEl=document.getElementById('activos27TotalNote');
     if(noteEl)noteEl.textContent=totalRed.toLocaleString('es-AR')+' activos en la red';
+    const totalGrupo=totalRed+olivosActivos;
     const valEl=document.getElementById('resActivosTotales'),subEl=document.getElementById('resActivosTotalesSub');
-    if(valEl){valEl.textContent=totalRed.toLocaleString('es-AR');valEl.className='kpi-val-xl';}
-    if(subEl)subEl.innerHTML=`Ciclo 2027 · B1 dic–ene · activo = materia asignada o pago del mes · plan nuevo provisorio<br>Red: <strong>${totalRed.toLocaleString('es-AR')}</strong> + Bachillerato Olivos: <strong>${olivosActivos.toLocaleString('es-AR')}</strong> (criterio vigente)`;
+    if(valEl){valEl.textContent=totalGrupo.toLocaleString('es-AR');valEl.className='kpi-val-xl';}
+    if(subEl)subEl.innerHTML=`Ciclo 2027 · B1 dic–ene · activo = materia asignada o pago del mes · plan nuevo provisorio<br>Red ${totalRed.toLocaleString('es-AR')} (materia o pago, Ciclo 2027) · Olivos ${olivosActivos.toLocaleString('es-AR')} (pagó últimos 2 meses)`;
     const agM=document.getElementById('agMateriasPendientes'),agMSub=document.getElementById('agMateriasPendientesSub');
     if(agM){agM.textContent=totalSoloPago.toLocaleString('es-AR');agMSub.textContent='Pagaron diciembre, sin materia B1 cargada';}
     const agP=document.getElementById('agPagoPendiente'),agPSub=document.getElementById('agPagoPendienteSub');
-    if(agP){agP.textContent=totalSoloMateria.toLocaleString('es-AR');agPSub.textContent='Cursando B1, sin pago de diciembre registrado';}
+    if(agP){agP.textContent=totalSoloMateria.toLocaleString('es-AR');agPSub.textContent=sedesSinPago.length?('Cursando B1, sin pago registrado · no incluye '+sedesSinPago.join(' y ')+' (sin control de pago)'):'Cursando B1, sin pago de diciembre registrado';}
+    const sedesSubTxt='Activos por sede · Ciclo 2027 · '+totalRed.toLocaleString('es-AR')+' en la red';
+    const sedesSubEl=document.getElementById('sedesSecSub');
+    if(sedesSubEl)sedesSubEl.textContent=sedesSubTxt;
+    if(typeof SB_META!=='undefined'&&SB_META['sec-sedes'])SB_META['sec-sedes'][1]=sedesSubTxt;
     if(syncLbl){syncLbl.innerHTML='<span class="dot" style="background:var(--pos)"></span> Datos en vivo · Google Sheets';syncLbl.classList.add('live');}
   }catch(e){
     const valEl=document.getElementById('resActivosTotales'),subEl=document.getElementById('resActivosTotalesSub');
