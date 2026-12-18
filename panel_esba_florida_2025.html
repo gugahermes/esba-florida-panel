@@ -198,6 +198,7 @@ body{background:var(--bg);color:var(--text-1);font-family:'Montserrat',-apple-sy
 
 /* ── KPIS ── */
 .kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;}
+.agenda-grid-7{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}
 .kpi-grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
 .kpi-grid-6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;}
 .agenda-card{background:var(--surface);border:0.5px solid rgba(38,39,110,0.07);border-radius:14px;padding:12px 14px;container-type:inline-size;}
@@ -707,7 +708,7 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
     <button class="hbtn" style="margin-top:12px;" onclick="sbNav('sec-fci',null)">Ver detalle →</button>
   </div>
   <div class="card res-card">
-    <div class="card-title"><span class="res-title-row"><span class="res-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5"/></svg></span>Alumnos Activos Totales</span><span class="card-note">2026</span></div>
+    <div class="card-title"><span class="res-title-row"><span class="res-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5"/></svg></span>Alumnos Activos Totales</span><span class="card-note">2027</span></div>
     <div class="kpi-val-xl" id="resActivosTotales">—</div>
     <div class="kpi-sub" id="resActivosTotalesSub">Cargando...</div>
     <button class="hbtn" style="margin-top:12px;" onclick="sbNav('sec-sedes',null)">Ver detalle →</button>
@@ -715,12 +716,14 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
 </div>
 </div>
 <div style="font-size:0.68rem;font-weight:700;color:#0891b2;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;">Agenda del Comité de Gestión — página 1</div>
-<div class="kpi-grid" style="margin-bottom:18px;">
+<div class="kpi-grid agenda-grid-7" style="margin-bottom:18px;">
   <div class="agenda-card"><div class="agenda-lbl">Avance mes en curso</div><div class="agenda-val" id="agAvanceActual">—</div><div class="agenda-sub" id="agAvanceActualSub">Cargando...</div></div>
   <div class="agenda-card"><div class="agenda-lbl">P&amp;L acumulado 2026</div><div class="agenda-val" id="agPLAcumulado">—</div><div class="agenda-sub" id="agPLAcumuladoSub">Cargando...</div></div>
   <div class="agenda-card"><div class="agenda-lbl">Inscripciones vs meta</div><div class="agenda-val" id="agRitmoInscripciones">—</div><div class="agenda-sub" id="agRitmoInscripcionesSub">Cargando...</div></div>
   <div class="agenda-card"><div class="agenda-lbl">Publicidad vs CPI</div><div class="agenda-val" id="agPublicidadCPI">—</div><div class="agenda-sub" id="agPublicidadCPISub">Cargando...</div></div>
   <div class="agenda-card"><div class="agenda-lbl">Saldo FCI</div><div class="agenda-val" id="agSaldoFCI">—</div><div class="agenda-sub" id="agSaldoFCISub">Cargando...</div></div>
+  <div class="agenda-card"><div class="agenda-lbl">Materias pendientes de cargar</div><div class="agenda-val" id="agMateriasPendientes">—</div><div class="agenda-sub" id="agMateriasPendientesSub">Cargando...</div></div>
+  <div class="agenda-card"><div class="agenda-lbl">Pago del mes pendiente</div><div class="agenda-val" id="agPagoPendiente">—</div><div class="agenda-sub" id="agPagoPendienteSub">Cargando...</div></div>
 </div>
   <!-- Se sacó el insight-bar "Para el directorio": repetía en prosa los mismos
   números que ya están en la Agenda del Comité (arriba) y en estas 3 tarjetas —
@@ -778,6 +781,19 @@ tfoot tr td{background:#fafafa;font-weight:600;color:var(--text-1);border-top:0.
   <div class="alert sky"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V5M16 19v-7"/><path d="M2 19h20"/></svg> <strong>Nuevas sedes/CADs detectadas:</strong> "Resumen Sedes 2026" ahora incluye CAD Morón, Aysa, Terminal Zárate y Buco, que no estaban en versiones anteriores del panel.</div>
   <div class="alert grn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6M10 22h4M12 2a6 6 0 00-4 10.5c.7.7 1 1.3 1 2.5h6c0-1.2.3-1.8 1-2.5A6 6 0 0012 2z"/></svg> <strong>Estado de pago:</strong> el detalle de deuda por sede vive en la planilla "Cuenta Corriente Centros" (organizada por bimestre) — todavía no está conectada en vivo a esta vista.</div>
   <div class="alert ora"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6M8 17l-2 2a3 3 0 01-4-4l4-4a3 3 0 014 0M16 7l2-2a3 3 0 014 4l-4 4a3 3 0 01-4 0"/></svg> <strong>Ver también:</strong> el ranking de eficiencia CPI por sede (sección Marketing y Ventas) es la misma decisión de gestión vista desde otro ángulo — sedes con deuda y sedes con CPI alto suelen ser el mismo grupo.</div>
+</div>
+
+<div class="tbl-card" style="margin-bottom:14px;">
+  <div class="tbl-hdr">
+    <div class="tbl-title">Alumnos activos · Ciclo 2027 <span class="card-note" id="activos27TotalNote">cargando...</span></div>
+    <div class="tbl-note">Activo = materia del bimestre en curso (B1 dic-ene) O pago del mes en curso, unión deduplicada por DNI · plan nuevo (REGULAR): criterio provisorio</div>
+  </div>
+  <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+    <span class="fci-sync" id="activos27SyncLbl" style="margin-right:8px;"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2a10 10 0 019 14.5"/></svg> Cargando...</span>
+    <button class="refresh-btn" onclick="loadActivos2027(this)" title="Recargar activos Ciclo 2027 desde las planillas _2027"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 3v6h-6"/></svg> Actualizar</button>
+  </div>
+  <div class="tbl-wrap"><table id="tableActivos2027"></table></div>
+  <div style="font-size:0.72rem;color:var(--text-3);margin-top:10px;">Bachillerato Olivos no está en esta tabla — usa su propio criterio (pagó en los últimos 2 meses), ver sección Sede Central.</div>
 </div>
 
 <div class="row col2" style="margin-bottom:14px;">
@@ -1929,31 +1945,12 @@ async function loadResumenEjecutivo(btn){
   window.__runway.liquidezTotal=liquidezTotal;
   window.__runway.base=`FCI ${fm(fciSaldo)} + Caja ${fm(cajaSaldo)}`;
   renderLiquidezSub();
-  let activosUltimo=null;
-  try{
-    const{sedes,y2025}=await fetchSedes26Data();
-    // AGO-SET (b5a, en curso) — antes b4a (JUN-JUL), actualizado 2026-09-03 al
-    // rollover del bimestre. Mismo índice que usa renderSedesSection (Red de
-    // Sedes) para que las dos secciones sigan mostrando el mismo número.
-    activosUltimo=sedes.reduce((s,x)=>s+(x.b5a||0),0);
-    const activos2025Mismo=y2025?y2025.b5a:null;
-    const valEl=document.getElementById('resActivosTotales'),subEl=document.getElementById('resActivosTotalesSub');
-    valEl.textContent=activosUltimo.toLocaleString('es-AR');
-    if(activos2025Mismo){
-      const diffA=activosUltimo-activos2025Mismo,pctA=Math.round(diffA/activos2025Mismo*100);
-      valEl.className='kpi-val-xl '+(diffA>=0?'pos':'neg');
-      subEl.innerHTML=`Bimestre en curso, parcial · <span class="trend-pill ${diffA>=0?'pos':'neg'}"><span class="trend-dot"></span>${diffA>=0?'▲ +':'▼ −'}${Math.abs(diffA).toLocaleString('es-AR')} vs 2025 (${pctA>=0?'+':''}${pctA}%)</span>`;
-    }else{
-      valEl.className='kpi-val-xl';
-      subEl.textContent='Bimestre en curso, parcial';
-    }
-    liveCount++;
-  }catch(e){
-    document.getElementById('resActivosTotales').textContent='—';
-    document.getElementById('resActivosTotalesSub').textContent='Sin conexión — ver detalle abajo';
-  }
-  syncLbl.innerHTML=liveCount===3?'<span class="dot" style="background:var(--pos)"></span> Datos en vivo · Google Sheets':(liveCount>0?'<span class="dot" style="background:var(--acc-amber)"></span> Datos parciales · Google Sheets':'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="1.5"/><path d="M9 4V3a1 1 0 011-1h4a1 1 0 011 1v1M9 10h6M9 14h6"/></svg> Sin conexión');
-  syncLbl.classList[liveCount===3?'add':'remove']('live');
+  // "Alumnos Activos Totales" ya no sale de Resumen Sedes 2026 (401, sin acceso) —
+  // pasó a calcularse en loadActivos2027(), que corre independiente (ver más abajo,
+  // junto a ALTAS2027_SEDES) y escribe directo en resActivosTotales/resActivosTotalesSub.
+  // Acá solo quedan Caja y FCI para el indicador de "Datos en vivo" de esta tarjeta.
+  syncLbl.innerHTML=liveCount===2?'<span class="dot" style="background:var(--pos)"></span> Datos en vivo · Google Sheets':(liveCount>0?'<span class="dot" style="background:var(--acc-amber)"></span> Datos parciales · Google Sheets':'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="1.5"/><path d="M9 4V3a1 1 0 011-1h4a1 1 0 011 1v1M9 10h6M9 14h6"/></svg> Sin conexión');
+  syncLbl.classList[liveCount===2?'add':'remove']('live');
   if(btn){btn.disabled=false;btn.innerHTML='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 3v6h-6"/></svg> Actualizar';}
 }
 loadResumenEjecutivo();
@@ -2959,6 +2956,193 @@ async function loadBachOlivos(){
 }
 loadBachOlivos();
 
+// ════════════ ALUMNOS ACTIVOS · CICLO 2027 (unión materia + pago) ════════════
+// Fase B2 del pedido 2026-12-17/18. Reemplaza "Resumen Sedes 2026" (401, sin acceso)
+// como fuente de "Alumnos Activos Totales" y de la tabla de activos por sede — ver
+// Decision en el vault para el historial completo de por qué se llegó a este criterio.
+// Criterio final (aprobado por Guga tras validación cruzada por pago, 2026-12-18):
+// activo = al menos una materia marcada con el bimestre en curso (B1, dic-ene) O pago
+// del mes en curso tildado/con monto > 0 — unión, deduplicada por DNI. Motivo: a mitad
+// de bimestre, "solo pago" son alumnos cursando cuya materia B1 todavía no se cargó, y
+// "solo materia" son inscriptos que todavía no pagaron diciembre — ninguno es inactivo.
+// Plan nuevo (REGULAR): criterio provisorio (al menos 1 marca no vacía en la grilla de
+// materias), unido y deduplicado contra el plan viejo. Mar del Plata (calendario propio,
+// corrido un mes — su B6 es el correcto en diciembre) y Lanús no tienen columna de pago
+// utilizable en su planilla: ahí se usa solo materia, rotulado aparte. San Isidro,
+// Cursada: se incluye en la unión igual, rotulada "a verificar" (estructura dudosa).
+// IDs confirmados por lectura directa del gviz público, mismos que ALTAS2027_SEDES.
+const SUBSEDES_2027=[
+  {n:'Barrio Norte', id:'1I93Mfkc4eBqKZKqDeypoOia_wUSR0RULA7ljgi7bk7k', mesCol:'AS', monto:false, sinPago:false, calendario:'B1'},
+  {n:'Santa Fe', id:'1A_ydh6QpgL-9pbsnsBIc3Vhc8tJLiXvO2S41u_PqQ_E', mesCol:'AS', monto:false, sinPago:false, calendario:'B1'},
+  {n:'Escobar', id:'1VZCybuEDBwQWgwdxm0_fhPjzdiAh-fI26nKCIPFyd24', mesCol:'AS', monto:false, sinPago:false, calendario:'B1'},
+  {n:'Mar del Plata', id:'1G3GwoySIB_fSbbHN_j1pb4Zac4H8F706koG2Ks-BigI', mesCol:'AS', monto:false, sinPago:true, calendario:'B6'},
+  {n:'San Isidro', id:'1Zv2NLi634iE80EjCplbWxHzJ9Z2VUKF_ZfoX4q1erco', mesCol:'AS', monto:false, sinPago:false, calendario:'B1'},
+  {n:'San Miguel', id:'1JI0u48LTSOAmC4DBWoy3pFCjRfiKQJs3Luebg5PYoLo', mesCol:'AS', monto:false, sinPago:false, calendario:'B1'},
+  {n:'Virtual', id:'18xdsK4nUnR6TTL1iEYzkNbaOBB8WTONAJXidSY85ERU', mesCol:'AS', monto:false, sinPago:false, calendario:'B1'},
+  {n:'Pilar', id:'1SbVs0_btupCqytEjF0O4u75Iric7SVj7sWLf29NI048', mesCol:'AS', monto:true, sinPago:false, calendario:'B1'},
+  {n:'Concepción', id:'1t82s_mJOgGNpuisjK4zsAem_pKVcEeDtc9yTNOctXTY', mesCol:'AS', monto:false, sinPago:false, calendario:'B1'},
+  {n:'Lanús', id:'12F4MFkA6cySuPPcIRFLSVk42V7_YtvLeKe7jJ_len44', mesCol:'AS', monto:false, sinPago:true, calendario:'B1'},
+  {n:'CEYFE', id:'1MuFr6hH7MAamG-9-1qvlIlxM0yEzUj3Ym9FCGjhAoWQ', mesCol:'AS', monto:false, sinPago:false, calendario:'B1'},
+  {n:'CAD Venado Tuerto', id:'1euPqPAyl6vGX0xY5soDTDmBukAQhD0HP7_JtOmsQydo', mesCol:'AS', monto:false, sinPago:false, calendario:'B1'}
+];
+const SEDES_SIN_PLANILLA_2027=['Paraná','CAD Córdoba','CAD San Luis','Rosario','Capitanes'];
+const CODES_33_MATERIAS_=['LE1','HG1','CIV','BIO','IG1','MA1','IF1','ES1','RN1','PSI','DIM','LE2','HG2','FIS','IG2','ES2','IMD','MA2','IF2','RN2','MET','IRA','LE3','IG3','QUI','ES3','PES','PRO','MA3','PSC','IF3','SOC','PAM'];
+function normMateria27_(v){ return (v||'').toString().trim().toUpperCase().replace(/\s+/g,'').replace(/^A1$/,'1A'); }
+function esDNIValido27_(s){ return /^\d{7,8}$/.test((s||'').trim().replace(/\./g,'')); }
+// Encabezado detectado por CONTENIDO (fila entre las primeras 8 con más celdas que
+// matchean uno de los 33 códigos conocidos) — no por offset fijo, porque Pilar y Lanús
+// tienen una fila de más y rompían la detección por posición (ver Decision en el vault).
+async function procesarTabViejo27_(sede,tab){
+  const cols=['D',...colRange_(6,38),sede.mesCol];
+  const rows=await gvizQuery_(sede.id,`select ${cols.join(',')}`,tab);
+  let headerIdx=-1,best=-1;
+  for(let i=0;i<Math.min(rows.length,8);i++){
+    const m=rows[i].slice(1,34).map(normMateria27_).filter(v=>CODES_33_MATERIAS_.includes(v)).length;
+    if(m>best){best=m;headerIdx=i;}
+  }
+  const porDNI=new Map();
+  rows.forEach((row,i)=>{
+    if(i<=headerIdx||!esDNIValido27_(row[0]))return;
+    const dni=row[0].trim().replace(/\./g,'');
+    const marcas=row.slice(1,34).map(normMateria27_).filter(v=>v!=='');
+    const tieneMateria=marcas.includes(sede.calendario);
+    let tienePago=false;
+    if(!sede.sinPago){
+      const raw=(row[row.length-1]||'').trim();
+      if(sede.monto){const n=parseARSCell(raw);tienePago=!!n&&n>0;}
+      else tienePago=raw==='Verdadero'||raw.toUpperCase()==='TRUE';
+    }
+    const prev=porDNI.get(dni)||{materia:false,pago:false};
+    porDNI.set(dni,{materia:prev.materia||tieneMateria,pago:prev.pago||tienePago});
+  });
+  return porDNI;
+}
+// Plan nuevo (REGULAR): criterio provisorio, cualquier marca no vacía en los 6 módulos
+// de materias cuenta como "cursando algo" — ver Decision en el vault, pendiente afinar
+// por año/cuatrimestre cuando se confirme el significado de las marcas "1A"/"2A"/etc.
+async function procesarRegular27_(sede){
+  const cols=['D',...colRange_(6,47)];
+  const rows=await gvizQuery_(sede.id,`select ${cols.join(',')}`,'REGULAR');
+  let headerIdx=-1;
+  for(let i=0;i<Math.min(rows.length,6);i++){
+    const textCells=rows[i].slice(1,43).filter(v=>(v||'').toString().trim().length>6);
+    if(textCells.length>=5){headerIdx=i;break;}
+  }
+  const activos=new Set();
+  if(headerIdx>=0){
+    rows.forEach((row,i)=>{
+      if(i<=headerIdx||!esDNIValido27_(row[0]))return;
+      const dni=row[0].trim().replace(/\./g,'');
+      if(row.slice(1,43).some(v=>(v||'').toString().trim()!==''))activos.add(dni);
+    });
+  }
+  return activos;
+}
+async function calcularSedeActivos27_(sede){
+  try{
+    const[intensivo,intensivoAnual,cursada,regular]=await Promise.all([
+      procesarTabViejo27_(sede,'INTENSIVO'),
+      procesarTabViejo27_(sede,'INTENSIVO ANUAL'),
+      procesarTabViejo27_(sede,'Cursada'),
+      procesarRegular27_(sede)
+    ]);
+    const combinado=new Map();
+    [intensivo,intensivoAnual,cursada].forEach(mapa=>{
+      mapa.forEach((v,dni)=>{
+        const prev=combinado.get(dni)||{materia:false,pago:false};
+        combinado.set(dni,{materia:prev.materia||v.materia,pago:prev.pago||v.pago});
+      });
+    });
+    let ambos=0,soloPago=0,soloMateria=0;
+    const activosViejo=new Set();
+    combinado.forEach((v,dni)=>{
+      if(v.materia||v.pago)activosViejo.add(dni);
+      if(v.materia&&v.pago)ambos++;
+      else if(v.pago&&!v.materia)soloPago++;
+      else if(v.materia&&!v.pago)soloMateria++;
+    });
+    const unionFinal=new Set(activosViejo);
+    regular.forEach(dni=>unionFinal.add(dni));
+    return{sede:sede.n,estado:'ok',activos:unionFinal.size,ambos,soloPago,soloMateria,sinPago:sede.sinPago};
+  }catch(e){
+    return{sede:sede.n,estado:'error',activos:null,ambos:0,soloPago:0,soloMateria:0,sinPago:sede.sinPago};
+  }
+}
+// Mismo criterio que loadBachOlivos (pagó Monto>0 en los últimos 2 meses completos,
+// contando el mes en curso) — se recalcula acá porque son loaders independientes.
+async function fetchOlivosActivoVigente_(){
+  const cols=['B',...colRange_(11,58),...colRange_(60,65)];
+  const rows=await gvizQuery_(BACHILLERATO_SHEET_ID,`select ${cols.join(',')} where B is not null`,'Bachillerato');
+  const hoy=new Date();
+  const inicioMesAnterior=new Date(hoy.getFullYear(),hoy.getMonth()-1,1);
+  const porDNI=new Map();
+  rows.forEach(r=>{
+    const dni=(r[0]||'').trim();if(!dni)return;
+    let maxFecha=null;
+    for(let i=1;i<r.length;i+=2){
+      const monto=parseARSCell(r[i]);if(!monto||monto<=0)continue;
+      const f=parseFechaCuota_(r[i+1],hoy);if(!f)continue;
+      if(!maxFecha||f>maxFecha)maxFecha=f;
+    }
+    const prev=porDNI.has(dni)?porDNI.get(dni):null;
+    if(maxFecha&&(!prev||maxFecha>prev))porDNI.set(dni,maxFecha);
+    else if(!porDNI.has(dni))porDNI.set(dni,null);
+  });
+  let activos=0;
+  porDNI.forEach(f=>{ if(f&&f>=inicioMesAnterior)activos++; });
+  return activos;
+}
+function renderTablaActivos27_(porSede){
+  const t=document.getElementById('tableActivos2027');
+  if(!t)return;
+  let h='<thead><tr><th>Sede</th><th class="tr">Activos (unión)</th><th class="tr">Con materia y pago</th><th class="tr">Solo pago</th><th class="tr">Solo materia</th><th>Estado</th></tr></thead><tbody>';
+  porSede.forEach(s=>{
+    if(s.estado!=='ok'){
+      h+=`<tr><td class="bold">${s.sede}</td><td class="tr">—</td><td class="tr">—</td><td class="tr">—</td><td class="tr">—</td><td><span class="tag tag-r">Sin conexión</span></td></tr>`;
+      return;
+    }
+    const estadoTxt=s.sinPago?'Sin control de pago en planilla':'ok';
+    const estadoTag=s.sinPago?'tag-o':'tag-g';
+    h+=`<tr><td class="bold">${s.sede}${s.sede==='San Isidro'?' <span style="color:var(--text-3);font-weight:400;">(Cursada a verificar)</span>':''}</td><td class="tr bold">${s.activos.toLocaleString('es-AR')}</td><td class="tr">${s.ambos.toLocaleString('es-AR')}</td><td class="tr">${s.soloPago.toLocaleString('es-AR')} <span style="color:var(--text-3);">materias pendientes</span></td><td class="tr">${s.soloMateria.toLocaleString('es-AR')} <span style="color:var(--text-3);">pago pendiente</span></td><td><span class="tag ${estadoTag}">${estadoTxt}</span></td></tr>`;
+  });
+  SEDES_SIN_PLANILLA_2027.forEach(n=>{
+    h+=`<tr><td class="bold">${n}</td><td class="tr">—</td><td class="tr">—</td><td class="tr">—</td><td class="tr">—</td><td><span class="tag tag-gr">Sin planilla _2027 encontrada</span></td></tr>`;
+  });
+  h+='</tbody>';
+  t.innerHTML=h;
+}
+async function loadActivos2027(btn){
+  if(btn){btn.disabled=true;btn.innerHTML='<span class="spinning"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2a10 10 0 019 14.5"/></svg></span> Cargando...';}
+  const syncLbl=document.getElementById('activos27SyncLbl');
+  try{
+    const[porSede,olivosActivos]=await Promise.all([
+      Promise.all(SUBSEDES_2027.map(calcularSedeActivos27_)),
+      fetchOlivosActivoVigente_()
+    ]);
+    const totalRed=porSede.reduce((s,x)=>s+(x.activos||0),0);
+    const totalSoloPago=porSede.reduce((s,x)=>s+(x.soloPago||0),0);
+    const totalSoloMateria=porSede.reduce((s,x)=>s+(x.soloMateria||0),0);
+    renderTablaActivos27_(porSede);
+    const noteEl=document.getElementById('activos27TotalNote');
+    if(noteEl)noteEl.textContent=totalRed.toLocaleString('es-AR')+' activos en la red';
+    const valEl=document.getElementById('resActivosTotales'),subEl=document.getElementById('resActivosTotalesSub');
+    if(valEl){valEl.textContent=totalRed.toLocaleString('es-AR');valEl.className='kpi-val-xl';}
+    if(subEl)subEl.innerHTML=`Ciclo 2027 · B1 dic–ene · activo = materia asignada o pago del mes · plan nuevo provisorio<br>Red: <strong>${totalRed.toLocaleString('es-AR')}</strong> + Bachillerato Olivos: <strong>${olivosActivos.toLocaleString('es-AR')}</strong> (criterio vigente)`;
+    const agM=document.getElementById('agMateriasPendientes'),agMSub=document.getElementById('agMateriasPendientesSub');
+    if(agM){agM.textContent=totalSoloPago.toLocaleString('es-AR');agMSub.textContent='Pagaron diciembre, sin materia B1 cargada';}
+    const agP=document.getElementById('agPagoPendiente'),agPSub=document.getElementById('agPagoPendienteSub');
+    if(agP){agP.textContent=totalSoloMateria.toLocaleString('es-AR');agPSub.textContent='Cursando B1, sin pago de diciembre registrado';}
+    if(syncLbl){syncLbl.innerHTML='<span class="dot" style="background:var(--pos)"></span> Datos en vivo · Google Sheets';syncLbl.classList.add('live');}
+  }catch(e){
+    const valEl=document.getElementById('resActivosTotales'),subEl=document.getElementById('resActivosTotalesSub');
+    if(valEl)valEl.textContent='—';
+    if(subEl)subEl.textContent='Sin conexión — ver detalle en Red de Sedes';
+    if(syncLbl){syncLbl.innerHTML='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="1.5"/><path d="M9 4V3a1 1 0 011-1h4a1 1 0 011 1v1M9 10h6M9 14h6"/></svg> Sin conexión';syncLbl.classList.remove('live');}
+  }
+  if(btn){btn.disabled=false;btn.innerHTML='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 3v6h-6"/></svg> Actualizar';}
+}
+loadActivos2027();
+
 // ════════════ MÓDULOS DEL HUB (Inicio) ════════════
 // Fase 2 Hub (c). Estado por módulo: "activo"/"parcial"/"en diseño" descrito a mano
 // acá porque hoy no hay una señal de salud única por módulo (un módulo agrupa varias
@@ -2967,7 +3151,7 @@ loadBachOlivos();
 const MODULOS_HUB=[
   {label:'Inicio',                sec:'sec-resumen',      estado:'activo',    nota:'Resumen ejecutivo, agenda del comité y estado del hub'},
   {label:'Dirección y finanzas',  sec:'sec-fci',           estado:'activo',    nota:'FCI, P&L 2026, Caja Diaria, Cierre 2025, Simulador'},
-  {label:'Sedes y alumnos',       sec:'sec-sedes',         estado:'parcial',   nota:'Red de Sedes (Resumen Sedes 2026 sin acceso) + Sede Central'},
+  {label:'Sedes y alumnos',       sec:'sec-sedes',         estado:'parcial',   nota:'Red de Sedes (activos Ciclo 2027, unión materia+pago) + Sede Central'},
   {label:'Comercial',             sec:'sec-publicidad',    estado:'parcial',   nota:'Marketing y Ventas (snapshot manual 1/7/2026) · CRM propio y ESBA Chat en diseño'},
   {label:'Cobranza',              sec:'sec-cobranza',      estado:'parcial',   nota:'App propia en producción · hoy solo Bachillerato Olivos'},
   {label:'Comunicación',          sec:'sec-comunicacion',  estado:'en diseño',nota:'Comunicados y WhatsApp con alumnos'},
@@ -2995,9 +3179,9 @@ renderModulosHub();
 // ahora. Mismo patrón que ya usa el resto del panel: una planilla privada o rota no
 // tira un status code legible (CORS opaco), así que cualquier excepción se lee como
 // "sin acceso", nunca como "0" o vacío silencioso.
-async function probarGviz_(sheetId){
+async function probarGviz_(sheetId,sheet){
   try{
-    const rows=await gvizQuery_(sheetId,'select count(A)');
+    const rows=await gvizQuery_(sheetId,'select count(A)',sheet);
     const n=parseInt((rows[1]&&rows[1][0]||'').replace(/[^\d]/g,''),10);
     if(isNaN(n))return'sin_datos';
     return n>0?'ok':'sin_datos';
@@ -3006,12 +3190,13 @@ async function probarGviz_(sheetId){
   }
 }
 const FUENTES_DEF=[
-  {key:'resumen_sedes_2026', label:'Resumen Sedes 2026',                  alimenta:'Alumnos Activos Totales · Resumen Ejecutivo',        sheetId:'1OGt8aL8jtRNwkBIBVqg1vRU93wdqPYmfWMduH7DgVio'},
+  {key:'resumen_sedes_2026', label:'Resumen Sedes 2026 (reemplazada por _2027)', alimenta:'Ya no alimenta Alumnos Activos Totales — ver Subsede_*_27/CAD_*_27 abajo', sheetId:'1OGt8aL8jtRNwkBIBVqg1vRU93wdqPYmfWMduH7DgVio'},
   {key:'fci',                label:'FCI',                                 alimenta:'FCI · Liquidez total · Saldo FCI',                   sheetId:'1talroWiW1iCD0P6oBqWCWnrNquLxP9ukFbFurl9Nv1s'},
   {key:'caja_diaria',        label:'Caja Diaria (Drive, último mes)',     alimenta:'Caja Diaria · Resultado del mes · P&L 2026',         sheetId:MESES_CAJA_BOOTSTRAP[MESES_CAJA_BOOTSTRAP.length-1].id},
   {key:'altas_2027',         label:'Resumen de Altas 2027',               alimenta:'Altas ciclo 2027 · Red de Sedes',                    sheetId:ALTAS2027_SHEET_ID},
   {key:'bachillerato_olivos',label:'Cuotas de Alumnos OLIVOS (Bachillerato)',alimenta:'Alumnos de Bachillerato · Sede Central',          sheetId:BACHILLERATO_SHEET_ID},
-  {key:'sede_central',       label:'Comisiones Vendedores Olivos (2026)', alimenta:'Inscriptos por oferta y por vendedor · Sede Central', sheetId:SEDE_CENTRAL_SHEET_ID}
+  {key:'sede_central',       label:'Comisiones Vendedores Olivos (2026)', alimenta:'Inscriptos por oferta y por vendedor · Sede Central', sheetId:SEDE_CENTRAL_SHEET_ID},
+  ...SUBSEDES_2027.map(s=>({key:'subsede27_'+s.n, label:'Subsede/CAD '+s.n+' (_27)', alimenta:'Alumnos Activos Totales · Red de Sedes (Ciclo 2027)', sheetId:s.id, sheet:'INTENSIVO'}))
 ];
 const FUENTES_MANUALES=[
   {key:'xubio',        label:'Xubio',               alimenta:'Contabilidad y facturación',       estado:'no_conectado'},
@@ -3022,7 +3207,7 @@ const FUENTES_MANUALES=[
   {key:'cierre_2025',  label:'Cierre 2025 (P&L anual)', alimenta:'Financiero 2025 · Resultado anual', estado:'estatico'}
 ];
 async function calcularEstadoFuentes(){
-  const checks=await Promise.all(FUENTES_DEF.map(async f=>({...f,estado:await probarGviz_(f.sheetId),ultimaLectura:new Date()})));
+  const checks=await Promise.all(FUENTES_DEF.map(async f=>({...f,estado:await probarGviz_(f.sheetId,f.sheet),ultimaLectura:new Date()})));
   return{checks,manuales:FUENTES_MANUALES,calculadoEn:new Date()};
 }
 // loadEstadoFuentesResumen (Inicio) y la tabla de sec-fuentes compartían antes cada
