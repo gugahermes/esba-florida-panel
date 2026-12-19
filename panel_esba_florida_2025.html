@@ -1699,49 +1699,81 @@ function parseARSCell(s){
 // formato ARS de planilla ("104.828,68") — parseFloat directo, nunca parseARSCell acá.
 const MP_COBROS_SHEET_ID='1_onO21vhaNymjIcofxpe-lf34bI6RzI9ihDUDMJD1Cc';
 let _capNoRegistradoCache=null;
+// cap.porMes: {"2026-08":neto,...} — cada ubicación arma su propio total/rango a partir
+// de esto, filtrando a SU propio período (revisado 2026-12-19: antes todas mostraban el
+// acumulado ago-dic completo, aunque el número de al lado fuera de un solo mes o de un
+// acumulado distinto — confunde más de lo que aclara).
 async function fetchCapitanesNoRegistrado(){
   if(_capNoRegistradoCache)return _capNoRegistradoCache;
   try{
     const rows=await gvizQuery_(MP_COBROS_SHEET_ID,'select A,E,H,M','Sheet0');
-    let total=0,desde=null,hasta=null;
+    const porMes={};
     rows.slice(1).forEach(r=>{
       const ident=(r[0]||'').trim().toUpperCase();
       if(!ident.endsWith('CAP'))return;
       if((r[1]||'').trim()==='PAYOUTS')return;
       const neto=parseFloat(r[3]);
       if(isNaN(neto))return;
-      total+=neto;
       const mes=(r[2]||'').slice(0,7);
-      if(mes){if(!desde||mes<desde)desde=mes;if(!hasta||mes>hasta)hasta=mes;}
+      if(!mes)return;
+      porMes[mes]=(porMes[mes]||0)+neto;
     });
-    _capNoRegistradoCache=total?{total,desde,hasta}:null;
+    _capNoRegistradoCache=Object.keys(porMes).length?{porMes}:null;
   }catch(e){
     _capNoRegistradoCache=null;
   }
   return _capNoRegistradoCache;
 }
-function notaCapitanesHTML_(cap){
-  if(!cap||!cap.total)return'';
-  const fmM=v=>'$'+(v/1e6).toFixed(1)+'M';
-  const mesDe=ymd=>{const[,m]=ymd.split('-');return MES_LABELS[parseInt(m,10)-1];};
-  const anioDe=ymd=>ymd.split('-')[0];
-  const rango=cap.desde===cap.hasta
-    ?`${mesDe(cap.desde)} ${anioDe(cap.desde)}`
-    :(anioDe(cap.desde)===anioDe(cap.hasta)
-      ?`${mesDe(cap.desde)}–${mesDe(cap.hasta)} ${anioDe(cap.hasta)}`
-      :`${mesDe(cap.desde)} ${anioDe(cap.desde)}–${mesDe(cap.hasta)} ${anioDe(cap.hasta)}`);
-  return` · <span style="color:var(--acc-amber);">⚠ no incluye cobros de Capitanes por MP (${fmM(cap.total)} ${rango}) sin registrar en Caja Diaria — pendiente de confirmar si es ingreso propio</span>`;
+function capYmKey_(mesLabel,anio){
+  const idx=MES_LABELS.indexOf(mesLabel);
+  return idx<0?null:anio+'-'+String(idx+1).padStart(2,'0');
+}
+function capFmM_(v){return'$'+(v/1e6).toFixed(1)+'M';}
+function capNotaSpan_(cuerpo){
+  return` · <span style="color:var(--acc-amber);">⚠ no incluye cobros de Capitanes por MP (${cuerpo}) sin registrar en Caja Diaria — pendiente de confirmar si es ingreso propio</span>`;
 }
 // Aplica la nota (si hay datos) al final del subtítulo de un elemento ya renderizado —
 // se llama DESPUÉS de que el render dueño de ese elemento terminó de escribir su propio
 // texto (textContent, que pisa cualquier hijo previo), nunca antes, para no perderla en
 // el próximo refresh ni duplicarla.
-async function aplicarNotaCapitanes_(elId){
+//
+// Variante A: un solo mes (Resultado del mes = cerrado, Avance mes en curso = parcial).
+async function aplicarNotaCapitanesUnMes_(elId,mesLabel,anio,opts){
   const el=document.getElementById(elId);
   if(!el)return;
   const cap=await fetchCapitanesNoRegistrado();
-  const nota=notaCapitanesHTML_(cap);
-  if(nota)el.insertAdjacentHTML('beforeend',nota);
+  const ym=capYmKey_(mesLabel,anio);
+  const total=cap&&ym?(cap.porMes[ym]||0):0;
+  if(!total)return;
+  const parcial=opts&&opts.parcial;
+  el.insertAdjacentHTML('beforeend',capNotaSpan_(`${capFmM_(total)} ${mesLabel} ${anio}${parcial?' parcial':''}`));
+}
+// Variante B: acumulado de varios meses cerrados (P&L acumulado 2026 — mismo recorte
+// ene-nov/etc. que usa esa tarjeta, no el ago-dic completo).
+async function aplicarNotaCapitanesAcumulado_(elId,meses){
+  const el=document.getElementById(elId);
+  if(!el)return;
+  const cap=await fetchCapitanesNoRegistrado();
+  if(!cap)return;
+  const conDatos=meses.map(mo=>({...mo,ym:capYmKey_(mo.m,mo.anio)})).filter(mo=>mo.ym&&cap.porMes[mo.ym]);
+  if(!conDatos.length)return;
+  const total=conDatos.reduce((s,mo)=>s+cap.porMes[mo.ym],0);
+  const rango=conDatos.length===1?`${conDatos[0].m} ${conDatos[0].anio}`:`${conDatos[0].m}–${conDatos[conDatos.length-1].m} ${conDatos[conDatos.length-1].anio}`;
+  el.insertAdjacentHTML('beforeend',capNotaSpan_(`${capFmM_(total)} ${rango}`));
+}
+// Variante C: encabezado P&L 2026 — total completo (todo lo que haya en la planilla,
+// hoy ago-dic) CON desglose mes a mes, marcando el mes parcial si corresponde.
+async function aplicarNotaCapitanesDesglose_(elId,meses){
+  const el=document.getElementById(elId);
+  if(!el)return;
+  const cap=await fetchCapitanesNoRegistrado();
+  if(!cap)return;
+  const conDatos=meses.map(mo=>({...mo,ym:capYmKey_(mo.m,mo.anio)})).filter(mo=>mo.ym&&cap.porMes[mo.ym]);
+  if(!conDatos.length)return;
+  const total=conDatos.reduce((s,mo)=>s+cap.porMes[mo.ym],0);
+  const rango=conDatos.length===1?`${conDatos[0].m} ${conDatos[0].anio}`:`${conDatos[0].m}–${conDatos[conDatos.length-1].m} ${conDatos[conDatos.length-1].anio}`;
+  const desglose=conDatos.map(mo=>`${mo.m} ${capFmM_(cap.porMes[mo.ym])}${mo.parcial?' (parcial)':''}`).join(' · ');
+  el.insertAdjacentHTML('beforeend',capNotaSpan_(`${capFmM_(total)} ${rango}`)+` <span style="color:var(--acc-amber);font-size:0.9em;">(${desglose})</span>`);
 }
 async function fetchFciData(){
   const rows=await fetchSheetCSV('1talroWiW1iCD0P6oBqWCWnrNquLxP9ukFbFurl9Nv1s');
@@ -2451,6 +2483,7 @@ async function loadMesCajaDashboard(tipo){
       if(syncEl){syncEl.textContent='Datos en vivo · Google Sheets';syncEl.classList.add('live');}
       const agVal=document.getElementById('agAvanceActual'),agSub=document.getElementById('agAvanceActualSub');
       if(agVal){agVal.textContent=fmAg(resultado);agSub.textContent=(fecha?'Al '+fecha:label)+' · parcial';}
+      aplicarNotaCapitanesUnMes_('agAvanceActualSub',info.m,info.anio,{parcial:true});
     }else{
       if(syncEl){syncEl.textContent='Cerrado — no cambia hasta el próximo mes';syncEl.classList.remove('live');}
       const fm=v=>{if(v===null||v===undefined)return'—';return(v<0?'-$':'$')+Math.abs(v/1e6).toFixed(1)+'M';};
@@ -2460,7 +2493,7 @@ async function loadMesCajaDashboard(tipo){
       if(secEl)secEl.innerHTML=`Ingresos operativos <strong>${fm(ingOp)}</strong> · Egresos reales ${fm(salidas)} · Resultado <strong>${resultado!==null&&resultado>=0?'+':''}${fm(resultado)}</strong> · MP ${fm(p.mp)}`;
       const agVal=document.getElementById('resResultadoMes'),agSub=document.getElementById('resResultadoMesSub');
       if(agVal){agVal.textContent=fmAg(resultado);agVal.className='kpi-val-xl'+(resultado!==null?(resultado>=0?' pos':' neg'):'');agSub.textContent=label+' · cerrado';}
-      aplicarNotaCapitanes_('resResultadoMesSub');
+      aplicarNotaCapitanesUnMes_('resResultadoMesSub',info.m,info.anio);
     }
   }catch(e){
     if(syncEl){syncEl.innerHTML='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="1.5"/><path d="M9 4V3a1 1 0 011-1h4a1 1 0 011 1v1M9 10h6M9 14h6"/></svg> Sin conexión';syncEl.classList.remove('live');}
@@ -3529,7 +3562,7 @@ function renderPL26(months){
     const ultimoCerrado=cerrados[cerrados.length-1];
     const subTexto=`${months[0].m}–${months[months.length-1].m} 2026 · Cash basis · ARS corrientes · derivado de Caja Diaria en vivo`+(ultimoCerrado?` · ${ultimoCerrado.m} cerrado`:'')+(parcial?` · ${parcial.m} en curso`:'');
     subEl.textContent=subTexto;
-    aplicarNotaCapitanes_('pl26SecSub');
+    aplicarNotaCapitanesDesglose_('pl26SecSub',months.map(mo=>({m:mo.m,anio:2026,parcial:mo.parcial})));
     // Topbar (SB_META) quedaba fijo en "ENE–JUN 2026" aunque esta misma línea de abajo
     // sí se actualizara sola — mismo patrón que ya usa FCI (ver fciSecSub más arriba).
     if(typeof SB_META!=='undefined'&&SB_META['sec-pl26'])SB_META['sec-pl26'][1]=subTexto;
@@ -3604,7 +3637,7 @@ function renderPL26(months){
     // muestra el acumulado real. Si en algún momento existe un objetivo, agregar el
     // contraste acá.
     agPLSub.textContent=closed.map(mo=>mo.m).join('–')+' · sin objetivo cargado';
-    aplicarNotaCapitanes_('agPLAcumuladoSub');
+    aplicarNotaCapitanesAcumulado_('agPLAcumuladoSub',closed.map(mo=>({m:mo.m,anio:2026})));
   }
 
   const mesExtra=closed.reduce((best,mo)=>(mo.ing.Empresas||0)>(best?best.ing.Empresas:0)?mo:best,null);
