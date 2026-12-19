@@ -1684,6 +1684,65 @@ function parseARSCell(s){
   const v=parseFloat(s.replace(/[^0-9,.-]/g,'').replace(/\./g,'').replace(',','.'));
   return isNaN(v)?null:v;
 }
+// ════════════ Capitanes — cobro MP no registrado en Caja Diaria ════════════
+// Hallazgo de auditoría 2026-12-18: Capitanes cobra por Wallet de Mercado Pago (sufijo
+// "CAP" en NÚMERO DE IDENTIFICACIÓN, planilla "Cobros mp 2026_2027", tab Sheet0 = export
+// crudo de MP) y ese cobro nunca se carga como ingreso en ninguna Caja Diaria — solo
+// aparece, dos veces en todo 2026, como EGRESO ("Comisión Capitanes"). Pendiente de
+// confirmar con Guga si es ingreso propio de ESBA o de un tercero revendedor — mientras
+// tanto, P&L/Resultado del mes NO lo incluyen, y esta nota lo deja explícito con el
+// total real (no redondeado) calculado en vivo, para que se actualice solo mes a mes.
+// Solo se piden las columnas A (identificación) / E (tipo de operación) / H (fecha de
+// origen) / M (monto neto de operación) — nunca pagador ni últimos 4 dígitos de tarjeta
+// (ver misma convención en gvizQuery_, más arriba, para otras integraciones de MP).
+// Los importes de este export vienen en formato decimal estándar ("104828.68"), NO en
+// formato ARS de planilla ("104.828,68") — parseFloat directo, nunca parseARSCell acá.
+const MP_COBROS_SHEET_ID='1_onO21vhaNymjIcofxpe-lf34bI6RzI9ihDUDMJD1Cc';
+let _capNoRegistradoCache=null;
+async function fetchCapitanesNoRegistrado(){
+  if(_capNoRegistradoCache)return _capNoRegistradoCache;
+  try{
+    const rows=await gvizQuery_(MP_COBROS_SHEET_ID,'select A,E,H,M','Sheet0');
+    let total=0,desde=null,hasta=null;
+    rows.slice(1).forEach(r=>{
+      const ident=(r[0]||'').trim().toUpperCase();
+      if(!ident.endsWith('CAP'))return;
+      if((r[1]||'').trim()==='PAYOUTS')return;
+      const neto=parseFloat(r[3]);
+      if(isNaN(neto))return;
+      total+=neto;
+      const mes=(r[2]||'').slice(0,7);
+      if(mes){if(!desde||mes<desde)desde=mes;if(!hasta||mes>hasta)hasta=mes;}
+    });
+    _capNoRegistradoCache=total?{total,desde,hasta}:null;
+  }catch(e){
+    _capNoRegistradoCache=null;
+  }
+  return _capNoRegistradoCache;
+}
+function notaCapitanesHTML_(cap){
+  if(!cap||!cap.total)return'';
+  const fmM=v=>'$'+(v/1e6).toFixed(1)+'M';
+  const mesDe=ymd=>{const[,m]=ymd.split('-');return MES_LABELS[parseInt(m,10)-1];};
+  const anioDe=ymd=>ymd.split('-')[0];
+  const rango=cap.desde===cap.hasta
+    ?`${mesDe(cap.desde)} ${anioDe(cap.desde)}`
+    :(anioDe(cap.desde)===anioDe(cap.hasta)
+      ?`${mesDe(cap.desde)}–${mesDe(cap.hasta)} ${anioDe(cap.hasta)}`
+      :`${mesDe(cap.desde)} ${anioDe(cap.desde)}–${mesDe(cap.hasta)} ${anioDe(cap.hasta)}`);
+  return` · <span style="color:var(--acc-amber);">⚠ no incluye cobros de Capitanes por MP (${fmM(cap.total)} ${rango}) sin registrar en Caja Diaria — pendiente de confirmar si es ingreso propio</span>`;
+}
+// Aplica la nota (si hay datos) al final del subtítulo de un elemento ya renderizado —
+// se llama DESPUÉS de que el render dueño de ese elemento terminó de escribir su propio
+// texto (textContent, que pisa cualquier hijo previo), nunca antes, para no perderla en
+// el próximo refresh ni duplicarla.
+async function aplicarNotaCapitanes_(elId){
+  const el=document.getElementById(elId);
+  if(!el)return;
+  const cap=await fetchCapitanesNoRegistrado();
+  const nota=notaCapitanesHTML_(cap);
+  if(nota)el.insertAdjacentHTML('beforeend',nota);
+}
 async function fetchFciData(){
   const rows=await fetchSheetCSV('1talroWiW1iCD0P6oBqWCWnrNquLxP9ukFbFurl9Nv1s');
   const ingresos=[],retiros=[],valuations=[];
@@ -2165,19 +2224,50 @@ function parseCajaCSV(rows){
   }
   const rescateFCI=movs.reduce((s,m)=>s+(/rescate.*inversi[oó]n/i.test(m.entCuenta||'')?(m.entImporte||0):0),0);
   const mp=(mpSaldoAnt!==null||mpCobros!==null||mpSalidas!==null)?(mpSaldoAnt||0)+(mpCobros||0)-(mpSalidas||0):null;
-  // Entradas/Salidas Reales ancladas a TOTAL ENTRADAS/TOTAL SALIDAS, restando solo los
-  // movimientos identificados como traspaso interno — nunca sumando `movs` desde cero.
-  let entradasReales=totalEntradas,salidasReales=totalSalidas;
+  // Celda TOTAL ENTRADAS/TOTAL SALIDAS menos traspasos — hasta el commit 0ed8860 esta
+  // era la fuente de entradasReales/salidasReales. Revisado 2026-12-18: la celda de la
+  // propia planilla de Google Sheets excluye sistemáticamente "MP Entradas" (lado
+  // entradas) y "Gastos MP"+"Salidas MP" (lado salidas) de su rango de SUMA — hallazgo
+  // de auditoría, confirmado contra los 12 meses de 2026 (ver Decision actualizada:
+  // "Entradas y Salidas Reales de Caja Diaria anclado a planilla, regla simetrica").
+  // Ya NO es la fuente de entradasReales/salidasReales (ver más abajo) — se mantiene
+  // solo como CONTROL: entradasRealesCelda/salidasRealesCelda + diffEntradasVsCelda/
+  // diffSalidasVsCelda, para que quien mire la Caja Diaria vea que la diferencia es
+  // justamente esas categorías y no otra cosa.
+  let entradasRealesCelda=totalEntradas,salidasRealesCelda=totalSalidas;
   movs.forEach(mv=>{
-    if(mv.entImporte&&esTraspasoInterno(mv.entDesc,mv.entCuenta))entradasReales-=mv.entImporte;
-    if(mv.salImporte&&esTraspasoInterno(mv.salDesc,mv.salCuenta))salidasReales-=mv.salImporte;
+    if(mv.entImporte&&esTraspasoInterno(mv.entDesc,mv.entCuenta))entradasRealesCelda-=mv.entImporte;
+    if(mv.salImporte&&esTraspasoInterno(mv.salDesc,mv.salCuenta))salidasRealesCelda-=mv.salImporte;
   });
+  // Entradas/Salidas Reales (revisado 2026-12-18): suma directa de las filas de
+  // movimiento reales — mismo criterio que mapIngresoCategoria/mapEgresoCategoria (más
+  // abajo en este archivo, usan esTraspasoInterno + excluyen "Saldo Anterior") para que
+  // Caja Diaria y P&L 2026 nunca más puedan divergir en qué cuenta como real. Esto
+  // incluye "MP Entradas"/"Gastos MP"/"Salidas MP", que la celda de la planilla excluía.
+  let entradasReales=0,salidasReales=0,mpEntradasCat=0,mpSalidasCat=0;
+  movs.forEach(mv=>{
+    if(mv.entImporte&&mapIngresoCategoria(mv)!==null){
+      entradasReales+=mv.entImporte;
+      if(/^mp entrada/i.test((mv.entCuenta||'').trim()))mpEntradasCat+=mv.entImporte;
+    }
+    if(mv.salImporte&&mapEgresoCategoria(mv)!==null){
+      salidasReales+=mv.salImporte;
+      const sc=(mv.salCuenta||'').trim().toLowerCase();
+      if(sc==='gastos mp'||sc==='salidas mp')mpSalidasCat+=mv.salImporte;
+    }
+  });
+  const diffEntradasVsCelda=totalEntradas!==null?(entradasReales-entradasRealesCelda):null;
+  const diffSalidasVsCelda=totalSalidas!==null?(salidasReales-salidasRealesCelda):null;
+  const diffEntradasEsSoloMP=diffEntradasVsCelda===null?null:Math.abs(diffEntradasVsCelda-mpEntradasCat)<1;
+  const diffSalidasEsSoloMP=diffSalidasVsCelda===null?null:Math.abs(diffSalidasVsCelda-mpSalidasCat)<1;
   if(totalEntradas===null)entradasReales=null;
   if(totalSalidas===null)salidasReales=null;
   return{
     totalEntradas,totalSalidas:totalEntradas!==null?totalSalidas:null,saldoActual,suma,
     santander:null,bbva8:null,efectivo:null,mp,
-    movs,entradasReales,salidasReales,invFondo,rescateFCI
+    movs,entradasReales,salidasReales,invFondo,rescateFCI,
+    entradasRealesCelda,salidasRealesCelda,diffEntradasVsCelda,diffSalidasVsCelda,
+    diffEntradasEsSoloMP,diffSalidasEsSoloMP
   };
 }
 
@@ -2257,10 +2347,21 @@ function renderCajaDashboard(d,opts){
   const cont=document.getElementById('cajaDashboard'+sfx);
   if(!cont)return;
   const resPos=d.resultado===null||d.resultado===undefined?true:d.resultado>=0;
+  // Control vs. la celda TOTAL ENTRADAS/SALIDAS de la planilla (ver parseCajaCSV,
+  // revisado 2026-12-18) — la celda excluye sistemáticamente "MP Entradas"/"Gastos MP"+
+  // "Salidas MP" de su propio rango de suma. Si algún mes la diferencia deja de ser
+  // exactamente esas categorías (diffXxxEsSoloMP===false), se marca en rojo para que no
+  // pase desapercibido en vez de asumir que sigue siendo lo mismo.
+  const ctrlTxt=(diff,esSoloMP,celda)=>{
+    if(diff===null||diff===undefined)return'';
+    const base=` · celda planilla ${fm(celda)} (dif. ${fm(diff)})`;
+    if(esSoloMP===false)return base+' <strong style="color:var(--neg)">⚠ no es exactamente MP — revisar</strong>';
+    return base+' = MP';
+  };
   cont.innerHTML=`
     <div class="kpi-grid-4" style="margin-bottom:12px;">
-      <div class="kpi g"><div class="kpi-lbl">Ingresos operativos</div><div class="kpi-val pos">${fm(d.ingOp)}</div><div class="kpi-sub">Excl. rescate FCI ${fm(d.fciRescate)}</div></div>
-      <div class="kpi r"><div class="kpi-lbl">Salidas reales</div><div class="kpi-val neg">${fm(d.salidas)}</div><div class="kpi-sub">Excl. inversión FCI ${fm(d.aFondo)}</div></div>
+      <div class="kpi g"><div class="kpi-lbl">Ingresos operativos</div><div class="kpi-val pos">${fm(d.ingOp)}</div><div class="kpi-sub">Excl. rescate FCI ${fm(d.fciRescate)}${ctrlTxt(d.diffEntradasVsCelda,d.diffEntradasEsSoloMP,d.entradasRealesCelda)}</div></div>
+      <div class="kpi r"><div class="kpi-lbl">Salidas reales</div><div class="kpi-val neg">${fm(d.salidas)}</div><div class="kpi-sub">Excl. inversión FCI ${fm(d.aFondo)}${ctrlTxt(d.diffSalidasVsCelda,d.diffSalidasEsSoloMP,d.salidasRealesCelda)}</div></div>
       <div class="kpi ${resPos?'g':'r'}"><div class="kpi-lbl">Resultado operativo</div><div class="kpi-val ${resPos?'pos':'neg'}">${d.resultado!==null&&d.resultado!==undefined?(resPos?'+':'')+fm(d.resultado):'—'}</div><div class="kpi-sub">Margen ${margen}${margen!=='—'?'%':''}${resPos&&d.resultado?' · Mes positivo ✓':''}</div></div>
       <div class="kpi ${fciNeto>=0?'g':'r'}"><div class="kpi-lbl">FCI neto del mes</div><div class="kpi-val ${fciNeto>=0?'pos':'neg'}">${fciNeto>=0?'+':'-'}${fm(Math.abs(fciNeto))}</div><div class="kpi-sub">+${fm(d.fciRescate)} rescate<br>−${fm(d.aFondo)} inversión</div></div>
     </div>
@@ -2317,8 +2418,10 @@ async function loadMesCajaDashboard(tipo){
     const p=parseCajaCSV(rows);
     p.santander=verif.santander;p.bbva8=verif.bbva8;p.efectivo=verif.efectivo;
     const cats=categorizarParaDashboard(p.movs);
-    // Entradas/Salidas Reales ancladas a la celda TOTAL de la planilla — ver
-    // parseCajaCSV. cats acá solo aporta el desglose por categoría para los gráficos.
+    // Entradas/Salidas Reales = suma directa de filas reales (ver parseCajaCSV,
+    // revisado 2026-12-18). entradasRealesCelda/salidasRealesCelda + diffEntradasVsCelda/
+    // diffSalidasVsCelda viajan solo como control de la celda de la planilla. cats acá
+    // solo aporta el desglose por categoría para los gráficos.
     const ingOp=p.entradasReales;
     const salidas=p.salidasReales!==null?p.salidasReales:null;
     renderCajaDashboard({
@@ -2329,7 +2432,10 @@ async function loadMesCajaDashboard(tipo){
       santander:p.santander,bbva8:p.bbva8,efectivo:p.efectivo,
       mp:p.mp,saldoCaja:p.saldoActual,
       ing:cats.ing,egr:cats.egr,
-      sinClasificar:cats.sinClasificar,internoDetalle:cats.internoDetalle
+      sinClasificar:cats.sinClasificar,internoDetalle:cats.internoDetalle,
+      entradasRealesCelda:p.entradasRealesCelda,salidasRealesCelda:p.salidasRealesCelda,
+      diffEntradasVsCelda:p.diffEntradasVsCelda,diffSalidasVsCelda:p.diffSalidasVsCelda,
+      diffEntradasEsSoloMP:p.diffEntradasEsSoloMP,diffSalidasEsSoloMP:p.diffSalidasEsSoloMP
     },{suffix:sfx});
     const fmAg=v=>{if(v===null||v===undefined)return'—';return(v>=0?'+$':'-$')+Math.abs(v/1e6).toFixed(1)+'M';};
     const resultado=(ingOp!==null&&salidas!==null)?(ingOp-salidas):null;
@@ -2354,6 +2460,7 @@ async function loadMesCajaDashboard(tipo){
       if(secEl)secEl.innerHTML=`Ingresos operativos <strong>${fm(ingOp)}</strong> · Egresos reales ${fm(salidas)} · Resultado <strong>${resultado!==null&&resultado>=0?'+':''}${fm(resultado)}</strong> · MP ${fm(p.mp)}`;
       const agVal=document.getElementById('resResultadoMes'),agSub=document.getElementById('resResultadoMesSub');
       if(agVal){agVal.textContent=fmAg(resultado);agVal.className='kpi-val-xl'+(resultado!==null?(resultado>=0?' pos':' neg'):'');agSub.textContent=label+' · cerrado';}
+      aplicarNotaCapitanes_('resResultadoMesSub');
     }
   }catch(e){
     if(syncEl){syncEl.innerHTML='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="1.5"/><path d="M9 4V3a1 1 0 011-1h4a1 1 0 011 1v1M9 10h6M9 14h6"/></svg> Sin conexión';syncEl.classList.remove('live');}
@@ -3422,6 +3529,7 @@ function renderPL26(months){
     const ultimoCerrado=cerrados[cerrados.length-1];
     const subTexto=`${months[0].m}–${months[months.length-1].m} 2026 · Cash basis · ARS corrientes · derivado de Caja Diaria en vivo`+(ultimoCerrado?` · ${ultimoCerrado.m} cerrado`:'')+(parcial?` · ${parcial.m} en curso`:'');
     subEl.textContent=subTexto;
+    aplicarNotaCapitanes_('pl26SecSub');
     // Topbar (SB_META) quedaba fijo en "ENE–JUN 2026" aunque esta misma línea de abajo
     // sí se actualizara sola — mismo patrón que ya usa FCI (ver fciSecSub más arriba).
     if(typeof SB_META!=='undefined'&&SB_META['sec-pl26'])SB_META['sec-pl26'][1]=subTexto;
@@ -3496,6 +3604,7 @@ function renderPL26(months){
     // muestra el acumulado real. Si en algún momento existe un objetivo, agregar el
     // contraste acá.
     agPLSub.textContent=closed.map(mo=>mo.m).join('–')+' · sin objetivo cargado';
+    aplicarNotaCapitanes_('agPLAcumuladoSub');
   }
 
   const mesExtra=closed.reduce((best,mo)=>(mo.ing.Empresas||0)>(best?best.ing.Empresas:0)?mo:best,null);
